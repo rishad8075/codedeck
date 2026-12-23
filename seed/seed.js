@@ -67,7 +67,7 @@ const CATEGORIES = [
     slug: 'outerwear',
     tagline: 'Made for the elements.',
     description: 'Overcoats, bombers and leathers designed to be the backbone of your cold-weather wardrobe.',
-    image: IMG('overcoat-blue'),
+    image: IMG('overcoat-brown'),
     order: 3,
   },
   {
@@ -319,7 +319,7 @@ const PRODUCTS = [
     shortDescription: 'A single-breasted overcoat in a warm wool blend with a clean, elongating line.',
     description:
       'Tailored from a dense wool blend with a hint of stretch, this overcoat falls just below the knee with notch lapels, a three-button front and two welt pockets. Wear it over tailoring or a hoodie — it elevates everything.',
-    images: [IMG('overcoat-blue'), IMG('trench-coat-street')],
+    images: [IMG('overcoat-brown'), IMG('overcoat-brown-detail')],
     sizes: apparelSizes([6, 8, 10, 6, 3]),
     colors: [C.camel, C.charcoal, C.navy],
     fabric: '70% Wool, 30% Polyester Blend',
@@ -338,7 +338,7 @@ const PRODUCTS = [
     shortDescription: 'Buttery goat suede bomber with ribbed trims and a timeless café-racer silhouette.',
     description:
       'Cut from supple goat suede with a soft satin lining, this bomber takes its cues from vintage flight jackets. Ribbed collar, cuffs and hem, antique-brass zips and a clean, slightly cropped fit that sits right at the hip.',
-    images: [IMG('bomber-rust'), IMG('suede-jacket-model')],
+    images: [IMG('bomber-rust'), IMG('lookbook-jacket')],
     sizes: apparelSizes([5, 8, 9, 6, 2]),
     colors: [C.camel, C.olive, C.black],
     fabric: '100% Goat Suede, Satin Lining',
@@ -357,7 +357,7 @@ const PRODUCTS = [
     shortDescription: 'A rigid selvedge-denim trucker jacket that fades beautifully with wear.',
     description:
       'Based on the original trucker jacket, cut from rigid cotton denim with a standard collar, buttoned chest pockets and adjustable waist tabs. It starts stiff and breaks in to your shape — the way denim should.',
-    images: [IMG('denim-jacket-hanger'), IMG('jeans-street')],
+    images: [IMG('denim-jacket-hanger'), IMG('denim-street-model')],
     sizes: apparelSizes([8, 10, 12, 8, 4]),
     colors: [C.indigo, C.black],
     fabric: '100% Cotton Denim, 12.5 oz',
@@ -414,7 +414,7 @@ const PRODUCTS = [
     shortDescription: 'A modern take on the trench in cotton gabardine with a double-breasted front.',
     description:
       'Cut from water-resistant cotton gabardine, this trench keeps the essentials — double-breasted front, storm flap, belted waist — and streamlines the rest for a cleaner, contemporary line.',
-    images: [IMG('trench-coat-street'), IMG('leather-jacket-brick')],
+    images: [IMG('trench-tan-street'), IMG('trench-tan-field')],
     sizes: apparelSizes([5, 8, 9, 6, 3]),
     colors: [C.sand, C.camel],
     fabric: '100% Cotton Gabardine',
@@ -511,7 +511,7 @@ const PRODUCTS = [
     shortDescription: 'Easy drawstring trousers in slubby linen-cotton for effortless warm-weather dressing.',
     description:
       'A relaxed, tapered trouser in a textured linen-cotton blend with a woven drawstring waist and side pockets. Light, breathable and made for barefoot evenings and long weekends.',
-    images: [IMG('jeans-street'), IMG('chinos-model')],
+    images: [IMG('chinos-model'), IMG('lookbook-hat')],
     sizes: trouserSizes([8, 10, 12, 8, 4]),
     colors: [C.sand, C.white, C.olive],
     fabric: '55% Linen, 45% Cotton',

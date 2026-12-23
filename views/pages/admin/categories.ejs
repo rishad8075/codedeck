@@ -123,7 +123,7 @@
 
         <div class="field">
           <label class="form-label" for="catImage">Cover image path or URL</label>
-          <input type="text" class="form-control" id="catImage" name="image" value="<%= isEditCat ? val(editCat.image) : '' %>" placeholder="/img/products/overcoat-blue.jpg" spellcheck="false" maxlength="300">
+          <input type="text" class="form-control" id="catImage" name="image" value="<%= isEditCat ? val(editCat.image) : '' %>" placeholder="/img/products/overcoat-brown.jpg" spellcheck="false" maxlength="300">
           <p class="field__hint">Shown on the home page category card. Use a local path from <span class="mono">/img/products/</span> or a full image URL.</p>
           <% if (isEditCat && editCat.image) { %>
             <div class="image-previews" style="margin-top:.6rem">

@@ -1,6 +1,10 @@
 /**
  * Renames the downloaded Unsplash files into semantic asset names used by the seed.
  * Run AFTER `node scripts/fetch-images.js`.
+ *
+ * A handful of menswear outerwear/denim shots come from Pexels instead
+ * (see `scripts/fetch-extra-images.js`); their names are listed in EXTRA so this
+ * script never removes them when it cleans up unused Unsplash downloads.
  */
 const fs = require('fs');
 const path = require('path');
@@ -24,17 +28,12 @@ const MAP = {
   '1509319117193-57bab727e09d': 'rack-sweaters',
   '1516826957135-700dedea698c': 'sweatshirt-model',
   '1519085360753-af0119f7cbe7': 'suit-portrait',
-  '1520975954732-35dd22299614': 'trench-tan',
   '1521119989659-a83eee488004': 'rollneck-beanie',
   '1521369909029-2afed882baee': 'cap-grey',
   '1521572163474-6864f9cf17ab': 'white-tee-torso',
   '1523381210434-271e8be1f52b': 'rack-green-shirts',
   '1524805444758-089113d48a6d': 'watch',
-  '1539109136881-3be0616acf4b': 'overcoat-blue',
-  '1539533018447-63fcce2678e3': 'trench-coat-street',
-  '1541099649105-f69ad21f3246': 'jeans-street',
   '1542272604-787c3835535d': 'jeans-folded',
-  '1544022613-e87ca75a784a': 'suede-jacket-model',
   '1548126032-079a0fb0099d': 'puffer-red',
   '1549298916-b41d501d3772': 'sneaker-brown',
   '1551028719-00167b16eac5': 'leather-jacket-flat',
@@ -73,6 +72,15 @@ const MAP = {
   '1624222247344-550fb60583dc': 'belt',
 };
 
+// Menswear shots downloaded from Pexels by scripts/fetch-extra-images.js.
+const EXTRA = [
+  'overcoat-brown',
+  'overcoat-brown-detail',
+  'trench-tan-street',
+  'trench-tan-field',
+  'denim-street-model',
+];
+
 for (const [id, name] of Object.entries(MAP)) {
   const src = path.join(DIR, `${id}.jpg`);
   const dest = path.join(DIR, `${name}.jpg`);
@@ -84,7 +92,7 @@ for (const [id, name] of Object.entries(MAP)) {
 }
 
 // Remove any leftover source files that aren't part of the curated set (women/unrelated photos)
-const keep = new Set(Object.values(MAP).map((n) => `${n}.jpg`));
+const keep = new Set([...Object.values(MAP), ...EXTRA].map((n) => `${n}.jpg`));
 for (const f of fs.readdirSync(DIR)) {
   if (f.endsWith('.jpg') && !keep.has(f)) {
     fs.unlinkSync(path.join(DIR, f));
