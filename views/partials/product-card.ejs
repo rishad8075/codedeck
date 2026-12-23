@@ -1,0 +1,63 @@
+<%
+  var _images = (product.images && product.images.length) ? product.images : ['/img/placeholder.svg'];
+  var _front = product.primaryImage || _images[0];
+  var _hasBack = _images.length > 1;
+  var _inStock = typeof product.inStock !== 'undefined' ? product.inStock : ((product.sizes || []).reduce(function (s, x) { return s + (Number(x.stock) || 0); }, 0) > 0);
+  var _avail = (product.sizes || []).find(function (s) { return Number(s.stock) > 0; });
+  var _discount = typeof product.discountPercent !== 'undefined'
+    ? product.discountPercent
+    : (product.oldPrice > product.price ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100) : 0);
+  var _wished = (typeof inWishlist !== 'undefined' && inWishlist) ||
+    (currentUser && currentUser.wishlist && currentUser.wishlist.some(function (id) { return String(id) === String(product._id); }));
+  var _catName = product.category && product.category.name ? product.category.name : 'RIFAYI';
+  var _catSlug = product.category && product.category.slug ? product.category.slug : '';
+  var _rating = Number(product.ratingsAvg) || 0;
+  var _ratingCount = Number(product.ratingsCount) || 0;
+  var _color = (product.colors && product.colors[0]) ? product.colors[0].name : '';
+%>
+<article class="product-card<%= _hasBack ? ' has-back' : '' %>" data-product-id="<%= product._id %>" data-category="<%= _catSlug %>">
+  <div class="product-card__media">
+    <a href="/shop/<%= product.slug %>" class="d-block h-100" aria-label="View <%= product.name %>">
+      <img class="product-card__img product-card__img--front" src="<%= _front %>" alt="<%= product.name %>" loading="lazy" width="600" height="800">
+      <% if (_hasBack) { %>
+        <img class="product-card__img product-card__img--back" src="<%= _images[1] %>" alt="" loading="lazy" aria-hidden="true" width="600" height="800">
+      <% } %>
+    </a>
+
+    <div class="product-card__badges">
+      <% if (_discount > 0) { %><span class="badge-tag badge-tag--sale">−<%= _discount %>%</span><% } %>
+      <% if (product.isNewArrival) { %><span class="badge-tag badge-tag--new">New</span><% } %>
+      <% if (!_inStock) { %><span class="badge-tag badge-tag--out">Sold out</span><% } %>
+    </div>
+
+    <button type="button" class="product-card__wish<%= _wished ? ' is-active' : '' %>" data-wishlist="<%= product._id %>" aria-label="<%= _wished ? 'Remove' : 'Add' %> <%= product.name %> <%= _wished ? 'from' : 'to' %> wishlist" aria-pressed="<%= _wished ? 'true' : 'false' %>">
+      <i class="bi <%= _wished ? 'bi-heart-fill' : 'bi-heart' %>"></i>
+    </button>
+  </div>
+
+  <div class="product-card__body">
+    <div class="product-card__meta">
+      <span><%= _catName %></span>
+      <% if (_ratingCount > 0) { %>
+        <span class="stars" title="<%= _rating.toFixed(1) %> out of 5 from <%= _ratingCount %> review<%= _ratingCount === 1 ? '' : 's' %>"><i class="bi bi-star-fill"></i> <%= _rating.toFixed(1) %></span>
+      <% } %>
+    </div>
+    <h3 class="product-card__title"><a href="/shop/<%= product.slug %>"><%= product.name %></a></h3>
+    <div class="product-card__price">
+      <span class="price"><%= formatINR(product.price) %></span>
+      <% if (product.oldPrice > product.price) { %>
+        <span class="price-old"><%= formatINR(product.oldPrice) %></span>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="product-card__actions">
+    <% if (_inStock && _avail) { %>
+      <button type="button" class="btn-quick-add" data-quick-add="<%= product._id %>" data-size="<%= _avail.size %>" data-color="<%= _color %>" data-qty="1">
+        <i class="bi bi-bag-plus"></i> Quick add<% if (_avail.size !== 'One Size') { %> · <%= _avail.size %><% } %>
+      </button>
+    <% } else { %>
+      <span class="btn-quick-add is-disabled"><i class="bi bi-x-circle"></i> Sold out</span>
+    <% } %>
+  </div>
+</article>

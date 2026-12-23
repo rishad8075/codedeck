@@ -1,0 +1,239 @@
+<%
+  var fmtDateTime = function (d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  };
+  var payStatus = (order.payment && order.payment.status) || (order.isPaid ? 'paid' : 'pending');
+  var payClass = payStatus === 'cod' ? 'status-cod' : ('status-' + payStatus);
+  var payLabel = { paid: 'Paid', pending: 'Unpaid', failed: 'Failed', refunded: 'Refunded', cod: 'Cash on Delivery' };
+  var methodLabel = order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Razorpay (prepaid)';
+  var addr = order.shippingAddress || {};
+  var customerName = order.user && order.user.name ? order.user.name : (addr.fullName || 'Guest');
+  var customerEmail = (order.user && order.user.email) || addr.email || order.guestEmail || '';
+  var totalQty = (order.items || []).reduce(function (s, it) { return s + (it.qty || 0); }, 0);
+  var nextStatuses = ORDER_STATUSES.filter(function (s) { return s !== order.status; });
+  var isClosed = order.status === 'cancelled' || order.status === 'delivered';
+  var nextSuggested = order.status === 'pending' ? 'confirmed' : (order.status === 'confirmed' ? 'processing' : (order.status === 'processing' ? 'shipped' : 'delivered'));
+  if (ORDER_STATUSES.indexOf(nextSuggested) === -1 || order.status === 'cancelled') nextSuggested = '';
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Order <em><%= order.orderNumber %></em></h1>
+    <p>Placed <%= fmtDateTime(order.createdAt) %> · <%= totalQty %> piece<%= totalQty === 1 ? '' : 's' %> · <%= methodLabel %></p>
+  </div>
+  <div class="admin-page-head__actions">
+    <a href="/admin/orders" class="abtn abtn--ghost"><i class="bi bi-arrow-left"></i> All orders</a>
+  </div>
+</div>
+
+<div class="order-admin-grid">
+  <!-- ============ LEFT COLUMN ============ -->
+  <div class="admin-stack">
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Items</h2>
+          <p><%= (order.items || []).length %> line item<%= (order.items || []).length === 1 ? '' : 's' %> · <%= totalQty %> piece<%= totalQty === 1 ? '' : 's' %></p>
+        </div>
+        <span class="order-status-badge status-<%= order.status %>"><%= order.status %></span>
+      </div>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Piece</th>
+              <th>Variant</th>
+              <th class="num">Unit price</th>
+              <th class="num">Qty</th>
+              <th class="num">Line total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% (order.items || []).forEach(function (it) { %>
+              <tr>
+                <td>
+                  <div class="cell-flex">
+                    <img class="cell-thumb" src="<%= it.image || '/img/placeholder.svg' %>" alt="<%= it.name %>" loading="lazy">
+                    <div style="min-width:0">
+                      <a class="cell-main" href="/shop/<%= it.slug %>" target="_blank" rel="noopener"><%= it.name %></a>
+                      <span class="cell-sub mono">/shop/<%= it.slug %></span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <% if (it.size) { %><span class="tag">Size: <%= it.size %></span><% } %>
+                  <% if (it.color) { %><span class="tag" style="margin-left:.25rem"><%= it.color %></span><% } %>
+                  <% if (!it.size && !it.color) { %><span class="text-muted-2">—</span><% } %>
+                </td>
+                <td class="num"><%= formatINR(it.price) %></td>
+                <td class="num">× <%= it.qty %></td>
+                <td class="num"><strong style="color:var(--text)"><%= formatINR(it.price * it.qty) %></strong></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel__body" style="border-top:1px solid var(--line)">
+        <dl class="kv-list">
+          <div><dt>Items subtotal</dt><dd><%= formatINR(order.itemsPrice) %></dd></div>
+          <% if (order.discount > 0) { %>
+            <div style="color:var(--success)"><dt style="color:inherit">Discount<%= order.couponCode ? ' (' + order.couponCode + ')' : '' %></dt><dd style="color:inherit">− <%= formatINR(order.discount) %></dd></div>
+          <% } %>
+          <div><dt>Shipping</dt><dd><%= order.shipping > 0 ? formatINR(order.shipping) : 'Free' %></dd></div>
+          <div class="kv-list--total"><dt>Order total</dt><dd><%= formatINR(order.total) %></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============ UPDATE STATUS ============ -->
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Update status</h2>
+          <p>Move the order forward and keep the customer’s timeline in sync</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        <% if (order.status === 'cancelled') { %>
+          <div class="note-box note-box--danger">
+            <i class="bi bi-x-octagon"></i>
+            <span><strong>This order was cancelled<%= order.cancelledAt ? ' on ' + fmtDateTime(order.cancelledAt) : '' %>.</strong> Cancelled orders are closed — stock has already been returned to inventory and prepaid payments are marked for refund.</span>
+          </div>
+        <% } else { %>
+          <% if (order.paymentMethod === 'razorpay' && !order.isPaid && order.status !== 'cancelled') { %>
+            <div class="note-box note-box--warning" style="margin-bottom:1rem">
+              <i class="bi bi-exclamation-triangle"></i>
+              <span><strong>Payment pending.</strong> This prepaid order hasn’t been paid yet — it can be confirmed or cancelled, but cannot be marked as shipped until payment clears.</span>
+            </div>
+          <% } %>
+          <form action="/admin/orders/<%= order._id %>/status" method="POST" class="admin-form" id="orderStatusForm">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field-grid">
+              <div class="field">
+                <label class="form-label" for="orderStatus">New status</label>
+                <select class="form-select" id="orderStatus" name="status" required>
+                  <% nextStatuses.forEach(function (s) { %>
+                    <option value="<%= s %>" <%= s === nextSuggested ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %><%= s === 'delivered' && order.paymentMethod === 'cod' && !order.isPaid ? ' (collect COD & mark paid)' : '' %><%= s === 'cancelled' ? ' (restocks items)' : '' %></option>
+                  <% }) %>
+                  <% if (!nextSuggested) { %><option value="" disabled selected>Choose a status…</option><% } %>
+                </select>
+              </div>
+              <div class="field">
+                <label class="form-label" for="orderNote">Note <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(optional)</span></label>
+                <input type="text" class="form-control" id="orderNote" name="note" maxlength="200" placeholder="e.g. Dispatched via BlueDart — AWB 1234567890">
+              </div>
+            </div>
+            <p class="field__hint" style="margin:-0.4rem 0 1rem">The note is shown in the order timeline below and is visible to the customer. Status changes are recorded with a timestamp.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:.55rem">
+              <button type="submit" class="abtn abtn--gold"><i class="bi bi-check2-circle"></i> Update status</button>
+              <% if (order.status === 'pending') { %>
+                <button type="submit" class="abtn abtn--ghost" name="status" value="cancelled" formnovalidate onclick="return confirm('Cancel this order and return items to stock?');"><i class="bi bi-x-circle"></i> Cancel order</button>
+              <% } %>
+            </div>
+          </form>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- ============ TIMELINE ============ -->
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Order timeline</h2>
+          <p>Every status change, newest last</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        <ol class="admin-timeline">
+          <% (order.statusHistory || []).forEach(function (h) { %>
+            <li>
+              <strong><%= h.status %></strong>
+              <span><%= fmtDateTime(h.at) %></span>
+              <% if (h.note) { %><p><%= h.note %></p><% } %>
+            </li>
+          <% }) %>
+          <% if (!(order.statusHistory || []).some(function (h) { return h.status === 'delivered'; }) && order.status === 'delivered') { %>
+            <li><strong>delivered</strong><span><%= fmtDateTime(order.deliveredAt) %></span></li>
+          <% } %>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ RIGHT COLUMN ============ -->
+  <div class="admin-stack">
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Payment</h2>
+          <p><%= methodLabel %></p>
+        </div>
+        <span class="order-status-badge <%= payClass %>"><%= payLabel[payStatus] || payStatus %></span>
+      </div>
+      <div class="panel__body">
+        <dl class="kv-list">
+          <div><dt>Method</dt><dd><%= methodLabel %></dd></div>
+          <div><dt>Payment status</dt><dd style="text-transform:capitalize"><%= payStatus %></dd></div>
+          <div><dt>Order total</dt><dd><%= formatINR(order.total) %></dd></div>
+          <% if (order.payment && order.payment.razorpayOrderId) { %><div><dt>Razorpay order ID</dt><dd class="mono"><%= order.payment.razorpayOrderId %></dd></div><% } %>
+          <% if (order.payment && order.payment.razorpayPaymentId) { %><div><dt>Payment ID</dt><dd class="mono"><%= order.payment.razorpayPaymentId %></dd></div><% } %>
+          <% if (order.paidAt || (order.payment && order.payment.paidAt)) { %><div><dt>Paid at</dt><dd><%= fmtDateTime(order.paidAt || order.payment.paidAt) %></dd></div><% } %>
+          <% if (order.deliveredAt) { %><div><dt>Delivered at</dt><dd><%= fmtDateTime(order.deliveredAt) %></dd></div><% } %>
+          <% if (order.cancelledAt) { %><div><dt>Cancelled at</dt><dd><%= fmtDateTime(order.cancelledAt) %></dd></div><% } %>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Customer</h2>
+          <p><%= order.user ? 'Registered member' : 'Guest checkout' %></p>
+        </div>
+        <span class="tag <%= order.user ? 'tag--gold' : 'tag--outline' %>"><%= order.user ? 'Member' : 'Guest' %></span>
+      </div>
+      <div class="panel__body">
+        <div class="cell-flex" style="margin-bottom:.9rem">
+          <span class="avatar-sm"><%= customerName.charAt(0).toUpperCase() %></span>
+          <div style="min-width:0">
+            <strong style="display:block;font-size:.9rem;color:var(--text)"><%= customerName %></strong>
+            <span class="cell-sub"><%= customerEmail || 'No email on file' %></span>
+          </div>
+        </div>
+        <dl class="kv-list">
+          <div><dt>Phone</dt><dd><%= addr.phone || '—' %></dd></div>
+          <% if (order.user && order.user._id) { %><div><dt>Account</dt><dd><a href="/admin/users?q=<%= encodeURIComponent(order.user.email || '') %>" style="text-decoration:underline;color:var(--accent-strong)">View customer</a></dd></div><% } %>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Shipping address</h2>
+          <p>Deliver to</p>
+        </div>
+        <i class="bi bi-geo-alt" style="color:var(--accent-strong)"></i>
+      </div>
+      <div class="panel__body">
+        <address class="address-block" style="margin:0">
+          <strong><%= addr.fullName || customerName %></strong>
+          <span><%= addr.line1 || '' %></span>
+          <% if (addr.line2) { %><span><%= addr.line2 %></span><% } %>
+          <span><%= [addr.city, addr.state, addr.pincode].filter(Boolean).join(', ') %></span>
+          <span><%= addr.country || 'India' %></span>
+          <% if (addr.phone) { %><span style="margin-top:.4rem;color:var(--text)"><i class="bi bi-telephone" style="font-size:.76rem;margin-right:.3rem"></i><%= addr.phone %></span><% } %>
+        </address>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__body panel__body--tight">
+        <div class="note-box">
+          <i class="bi bi-clock-history"></i>
+          <span>Order reference <strong class="mono"><%= order.orderNumber %></strong>. Customers can track this order from their profile under “My Orders”.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

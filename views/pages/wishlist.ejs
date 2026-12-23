@@ -1,0 +1,45 @@
+<section class="page-head">
+  <div class="container position-relative">
+    <div class="page-head__bg" aria-hidden="true">Wishlist</div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb-lux">
+        <li><a href="/">Home</a></li>
+        <li><a href="/profile">My account</a></li>
+        <li class="current">Wishlist</li>
+      </ol>
+    </nav>
+    <h1>Your <em>wishlist</em></h1>
+    <p>Pieces you’ve saved for later — move them to your bag when you’re ready.</p>
+  </div>
+</section>
+
+<div class="container" style="padding-top:clamp(1.6rem,3.5vw,2.6rem);padding-bottom:clamp(3rem,6vw,5rem)">
+  <% if (products && products.length) { %>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+      <p class="shop-toolbar__count mb-0"><strong><%= products.length %></strong> saved <%= products.length === 1 ? 'piece' : 'pieces' %></p>
+      <a href="/shop" class="link-lux">Continue shopping <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="product-grid" id="wishlistGrid">
+      <% products.forEach(function (p, i) { %>
+        <div data-aos="fade-up" data-aos-delay="<%= (i % 4) * 70 %>">
+          <%- include('../partials/product-card', { product: p, inWishlist: true }) %>
+        </div>
+      <% }) %>
+    </div>
+
+    <div class="empty-state d-none" id="wishlistEmpty">
+      <i class="bi bi-heart"></i>
+      <h3>Your wishlist is empty</h3>
+      <p>Tap the heart on any piece to save it here for later.</p>
+      <a href="/shop" class="btn-lux">Explore the collection <i class="bi bi-arrow-right"></i></a>
+    </div>
+  <% } else { %>
+    <div class="empty-state">
+      <i class="bi bi-heart"></i>
+      <h3>Your wishlist is empty</h3>
+      <p>Tap the heart on any piece to save it here for later — your list stays synced across devices.</p>
+      <a href="/shop" class="btn-lux">Explore the collection <i class="bi bi-arrow-right"></i></a>
+    </div>
+  <% } %>
+</div>

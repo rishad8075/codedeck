@@ -1,0 +1,233 @@
+<%
+  var fmtDate = function (d) { return d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; };
+  var isExpired = function (c) { return c && c.expiresAt && new Date(c.expiresAt) < new Date(); };
+  var isExhausted = function (c) { return c && c.usageLimit > 0 && (c.usedCount || 0) >= c.usageLimit; };
+  var activeCount = coupons.filter(function (c) { return c.isActive && !isExpired(c) && !isExhausted(c); }).length;
+  var sampleOffers = coupons.filter(function (c) { return c.isActive && !isExpired(c); }).slice(0, 3);
+  if (!sampleOffers.length) {
+    sampleOffers = [
+      { code: 'WELCOME10', description: '10% off your first order (up to ₹500)', type: 'percentage', value: 10, minOrder: 1499 },
+      { code: 'RIFAYI500', description: 'Flat ₹500 off orders above ₹3,999', type: 'flat', value: 500, minOrder: 3999 }
+    ];
+  }
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Coupon <em>studio</em></h1>
+    <p>Create offers that pull shoppers over the line — percentage or flat discounts with minimums, caps, expiry and usage limits.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <span class="tag tag--green"><i class="bi bi-lightning-charge"></i> <%= activeCount %> live offer<%= activeCount === 1 ? '' : 's' %></span>
+  </div>
+</div>
+
+<div class="admin-stack">
+  <!-- ============ COUPON LIST (full width so the table never gets cramped) ============ -->
+  <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>All coupons</h2>
+          <p><%= coupons.length %> code<%= coupons.length === 1 ? '' : 's' %> in total</p>
+        </div>
+        <a class="panel__head-link" href="#couponForm">+ New coupon</a>
+      </div>
+
+      <% if (coupons.length) { %>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th class="num">Offer</th>
+                <th>Rules</th>
+                <th>Usage</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% coupons.forEach(function (c) {
+                   var expired = isExpired(c);
+                   var exhausted = isExhausted(c);
+                   var used = c.usedCount || 0;
+                   var limit = c.usageLimit || 0;
+                   var meter = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : Math.min(100, used > 0 ? 100 : 0);
+                   var state = !c.isActive ? 'inactive' : (expired ? 'expired' : (exhausted ? 'exhausted' : 'active'));
+              %>
+                <tr>
+                  <td>
+                    <span class="code-chip"><i class="bi bi-ticket-perforated"></i> <%= c.code %></span>
+                    <% if (c.description) { %><span class="cell-sub" style="max-width:190px;white-space:normal;margin-top:.3rem"><%= c.description %></span><% } %>
+                  </td>
+                  <td class="num">
+                    <span class="coupon-value"><%= c.type === 'percentage' ? c.value + '%' : formatINR(c.value) %></span>
+                    <span class="cell-sub"><%= c.type === 'percentage' ? 'percentage' : 'flat off' %></span>
+                  </td>
+                  <td>
+                    <span class="cell-sub" style="color:var(--text-soft);font-size:.74rem">
+                      Min <%= c.minOrder > 0 ? formatINR(c.minOrder) : 'none' %>
+                      <% if (c.maxDiscount > 0) { %><br>Cap <%= formatINR(c.maxDiscount) %><% } %>
+                    </span>
+                  </td>
+                  <td>
+                    <div class="usage-meter">
+                      <div class="usage-meter__bar"><div class="usage-meter__fill" style="width:<%= meter %>%;background:<%= limit > 0 && used >= limit ? 'var(--danger)' : 'var(--accent)' %>"></div></div>
+                      <small><%= used %> / <%= limit > 0 ? limit : '∞' %> used</small>
+                    </div>
+                  </td>
+                  <td>
+                    <span style="white-space:nowrap;font-size:.78rem"><%= c.expiresAt ? fmtDate(c.expiresAt) : 'Never' %></span>
+                    <% if (expired) { %><span class="cell-sub" style="color:var(--danger)">Expired</span><% } %>
+                  </td>
+                  <td>
+                    <% if (state === 'active') { %><span class="order-status-badge status-active">Active</span>
+                    <% } else if (state === 'exhausted') { %><span class="order-status-badge status-pending">Limit reached</span>
+                    <% } else if (state === 'expired') { %><span class="order-status-badge status-refunded">Expired</span>
+                    <% } else { %><span class="order-status-badge status-inactive">Paused</span><% } %>
+                  </td>
+                  <td>
+                    <div class="cell-actions">
+                      <form action="/admin/coupons/<%= c._id %>/toggle" method="POST">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="abtn abtn--ghost abtn--sm" title="<%= c.isActive ? 'Deactivate coupon' : 'Activate coupon' %>">
+                          <i class="bi <%= c.isActive ? 'bi-pause-circle' : 'bi-play-circle' %>"></i> <%= c.isActive ? 'Pause' : 'Activate' %>
+                        </button>
+                      </form>
+                      <form action="/admin/coupons/<%= c._id %>/delete" method="POST" data-confirm="Delete coupon <%= c.code %>? Shoppers will no longer be able to apply it.">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="abtn abtn--danger abtn--icon" title="Delete coupon" aria-label="Delete coupon <%= c.code %>"><i class="bi bi-trash3"></i></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="admin-empty">
+          <i class="bi bi-ticket-perforated"></i>
+          <h3>No coupons yet</h3>
+          <p>Create your first discount code with the form — it’s live on the cart and checkout the moment you save.</p>
+          <a href="#couponForm" class="abtn abtn--gold abtn--sm"><i class="bi bi-plus-lg"></i> Create a coupon</a>
+        </div>
+      <% } %>
+    </section>
+
+  <div class="admin-grid admin-grid--2">
+    <!-- ============ READY-TO-PASTE OFFER COPY ============ -->
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Ready-to-paste offer copy</h2>
+          <p>Shown on the cart page to nudge shoppers — uses your live coupons</p>
+        </div>
+      </div>
+      <div class="panel__body">
+        <div class="toggle-list">
+          <% sampleOffers.forEach(function (o) { %>
+            <div class="toggle-row" style="cursor:default;align-items:center;justify-content:space-between;gap:.7rem">
+              <div style="min-width:0">
+                <strong style="display:flex;align-items:center;gap:.45rem"><span class="code-chip" style="padding:.16rem .5rem;font-size:.7rem"><%= o.code %></span> <span><%= o.type === 'percentage' ? o.value + '% off' : formatINR(o.value) + ' off' %></span></strong>
+                <small style="margin-top:.25rem"><%= o.description || ('Valid on orders above ' + formatINR(o.minOrder || 0)) %></small>
+              </div>
+              <button type="button" class="copy-btn" data-copy="<%= o.code %>" title="Copy code <%= o.code %>" aria-label="Copy coupon code <%= o.code %>"><i class="bi bi-clipboard"></i></button>
+            </div>
+          <% }) %>
+        </div>
+        <p class="field__hint" style="margin-top:.8rem">Tip: pause a coupon instead of deleting it if you may run the offer again — usage counts and history are kept.</p>
+      </div>
+    </section>
+
+    <!-- ============ CREATE FORM ============ -->
+    <section class="panel" id="couponForm">
+    <div class="panel__head">
+      <div>
+        <h2>Create a coupon</h2>
+        <p>Codes are saved in UPPERCASE and must be unique</p>
+      </div>
+      <span class="tag tag--gold"><i class="bi bi-stars"></i> New</span>
+    </div>
+    <div class="panel__body">
+      <form action="/admin/coupons" method="POST" class="admin-form" id="couponCreateForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="form-label" for="couponCode">Coupon code <span style="color:var(--danger)">*</span></label>
+            <input type="text" class="form-control mono" id="couponCode" name="code" required minlength="3" maxlength="24" placeholder="FESTIVE15" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700">
+            <p class="field__hint">3–24 characters. Letters, numbers and dashes.</p>
+          </div>
+          <div class="field">
+            <label class="form-label" for="couponType">Discount type <span style="color:var(--danger)">*</span></label>
+            <select class="form-select" id="couponType" name="type" required>
+              <option value="percentage">Percentage (%)</option>
+              <option value="flat">Flat amount (₹)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="form-label" for="couponDescription">Description</label>
+          <input type="text" class="form-control" id="couponDescription" name="description" maxlength="140" placeholder="e.g. Festive offer — 15% off all knitwear">
+          <p class="field__hint">Shown as the offer label in the cart drawer and at checkout.</p>
+        </div>
+
+        <hr class="form-divider">
+
+        <div class="field-grid field-grid--3">
+          <div class="field">
+            <label class="form-label" for="couponValue"><span id="valueLabel">Discount %</span> <span style="color:var(--danger)">*</span></label>
+            <div class="input-money">
+              <span id="valuePrefix">%</span>
+              <input type="number" class="form-control" id="couponValue" name="value" required min="1" max="90" step="1" placeholder="10" inputmode="numeric">
+            </div>
+          </div>
+          <div class="field">
+            <label class="form-label" for="couponMin">Min. order (₹)</label>
+            <div class="input-money">
+              <span>₹</span>
+              <input type="number" class="form-control" id="couponMin" name="minOrder" min="0" step="1" placeholder="1499" inputmode="numeric" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <label class="form-label" for="couponMax">Max discount (₹)</label>
+            <div class="input-money">
+              <span>₹</span>
+              <input type="number" class="form-control" id="couponMax" name="maxDiscount" min="0" step="1" placeholder="500" inputmode="numeric" value="0">
+            </div>
+          </div>
+        </div>
+        <p class="field__hint" style="margin-top:-0.45rem;margin-bottom:1rem">Set <strong>Max discount</strong> to 0 for no cap. For flat coupons the maximum still applies if set above zero.</p>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="form-label" for="couponExpiry">Expires on</label>
+            <input type="date" class="form-control" id="couponExpiry" name="expiresAt">
+            <p class="field__hint">Leave empty for a coupon that never expires.</p>
+          </div>
+          <div class="field">
+            <label class="form-label" for="couponLimit">Usage limit</label>
+            <input type="number" class="form-control" id="couponLimit" name="usageLimit" min="0" step="1" placeholder="0 = unlimited" inputmode="numeric" value="0">
+            <p class="field__hint">Total redemptions allowed across all shoppers. 0 = unlimited.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="toggle-row" for="couponActive">
+            <input class="form-check-input" type="checkbox" id="couponActive" name="isActive" checked>
+            <span>
+              <strong>Activate immediately</strong>
+              <small>The code can be applied at cart and checkout as soon as it is created.</small>
+            </span>
+          </label>
+        </div>
+
+        <button type="submit" class="abtn abtn--gold abtn--block" style="margin-top:1.1rem"><i class="bi bi-plus-lg"></i> Create coupon</button>
+        <p class="form-save-note"><i class="bi bi-info-circle"></i> Minimum order values are compared against the cart subtotal after other item discounts. Coupons apply before shipping.</p>
+      </form>
+    </div>
+    </section>
+  </div>
+</div>

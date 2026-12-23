@@ -1,0 +1,63 @@
+<div class="overlay" id="drawerOverlay" data-drawer-close></div>
+
+<aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag" aria-hidden="true">
+  <div class="cart-drawer__head">
+    <h2 class="cart-drawer__title">Your Bag <small id="cartDrawerCount"><%= cartCount %> <%= cartCount === 1 ? 'item' : 'items' %></small></h2>
+    <button type="button" class="icon-close" data-drawer-close aria-label="Close bag"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <div class="cart-drawer__ship" id="cartDrawerShip">
+    <div class="ship-progress__text">
+      <% if (freeShippingThreshold - (cart ? cart.itemsPrice : 0) > 0) { %>
+        <span>Add <strong><%= formatINR(freeShippingThreshold - (cart ? cart.itemsPrice : 0)) %></strong> more for free shipping</span>
+      <% } else { %>
+        <span><strong>You’ve unlocked free shipping ✦</strong></span>
+      <% } %>
+    </div>
+    <div class="ship-progress__bar"><div class="ship-progress__fill" style="width: <%= cart ? cart.freeShippingProgress : 0 %>%"></div></div>
+  </div>
+
+  <div class="cart-drawer__body" id="cartDrawerBody">
+    <% if (cart && cart.items.length) { %>
+      <% cart.items.forEach(function (item) { %>
+        <div class="cart-item">
+          <a class="cart-item__img" href="/shop/<%= item.slug %>"><img src="<%= item.image %>" alt="<%= item.name %>"></a>
+          <div>
+            <a class="cart-item__name" href="/shop/<%= item.slug %>"><%= item.name %></a>
+            <div class="cart-item__meta">
+              <span>Size <%= item.size %></span><% if (item.color) { %><span><%= item.color %></span><% } %>
+            </div>
+            <div class="cart-item__meta" style="margin-bottom:0"><%= formatINR(item.price) %> each</div>
+          </div>
+          <div class="cart-item__right">
+            <span class="cart-item__price"><%= formatINR(item.price * item.qty) %></span>
+            <span style="font-size:.78rem;color:var(--muted)">Qty <%= item.qty %></span>
+            <a href="/cart" class="cart-item__remove" style="text-decoration:none">Edit in bag</a>
+          </div>
+        </div>
+      <% }) %>
+    <% } else { %>
+      <div class="cart-empty">
+        <i class="bi bi-bag"></i>
+        <h4>Your bag is empty</h4>
+        <p>Looks like you haven’t added anything yet — let’s fix that.</p>
+        <a href="/shop" class="btn-lux btn-lux--sm">Start shopping</a>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="cart-drawer__foot" id="cartDrawerFoot">
+    <% if (cart && cart.items.length) { %>
+      <div class="summary-row"><span>Subtotal</span><strong><%= formatINR(cart.itemsPrice) %></strong></div>
+      <% if (cart.discount > 0) { %><div class="summary-row summary-row--discount"><span>Discount (<%= cart.coupon ? cart.coupon.code : '' %>)</span><strong>− <%= formatINR(cart.discount) %></strong></div><% } %>
+      <div class="summary-row"><span>Shipping</span><strong><%= cart.shipping === 0 ? 'Free' : formatINR(cart.shipping) %></strong></div>
+      <div class="summary-total"><span>Total</span><strong><%= formatINR(cart.total) %></strong></div>
+      <div class="d-grid gap-2 mt-3">
+        <a href="/checkout" class="btn-lux btn-lux--block">Checkout <i class="bi bi-arrow-right"></i></a>
+        <a href="/cart" class="btn-lux btn-lux--ghost btn-lux--block">View bag</a>
+      </div>
+    <% } else { %>
+      <a href="/shop" class="btn-lux btn-lux--block">Explore the collection <i class="bi bi-arrow-right"></i></a>
+    <% } %>
+  </div>
+</aside>

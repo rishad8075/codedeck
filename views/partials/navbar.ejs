@@ -1,0 +1,153 @@
+<div class="announce">
+  <div class="container">
+    <span>Complimentary shipping on orders above <%= formatINR(freeShippingThreshold) %></span>
+    <span class="dot">✦</span>
+    <span class="d-none d-md-inline">Use code <strong>WELCOME10</strong> for 10% off your first order</span>
+  </div>
+</div>
+
+<header class="site-nav" id="siteNav">
+  <div class="container">
+    <nav class="nav-inner" aria-label="Primary navigation">
+      <div class="nav-left">
+        <button class="nav-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-controls="mobileNav" aria-label="Open menu">
+          <span></span><span></span>
+        </button>
+
+        <ul class="nav-links">
+          <li>
+            <a class="nav-link-lux <%= currentPath === '/' ? 'is-active' : '' %>" href="/">Home</a>
+          </li>
+          <li>
+            <a class="nav-link-lux <%= currentPath.startsWith('/shop') && !query.category && !query.tag ? 'is-active' : '' %>" href="/shop">Shop All</a>
+          </li>
+          <li class="nav-item-mega">
+            <a class="nav-link-lux <%= query.category ? 'is-active' : '' %>" href="/shop" aria-haspopup="true">Collections <i class="bi bi-chevron-down"></i></a>
+            <div class="mega-panel">
+              <div class="container">
+                <div class="mega-inner">
+                  <div>
+                    <p class="mega-title">Shop by category</p>
+                    <ul class="mega-cats">
+                      <% navCategories.forEach(function (c) { %>
+                        <li>
+                          <a class="mega-cat" href="/shop?category=<%= c.slug %>">
+                            <span><%= c.name %></span>
+                            <small><%= c.tagline || 'Explore' %></small>
+                          </a>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  </div>
+                  <div>
+                    <p class="mega-title">Curated edits</p>
+                    <ul class="mega-links">
+                      <li><a href="/shop?tag=new"><i class="bi bi-stars"></i> New arrivals</a></li>
+                      <li><a href="/shop?tag=sale"><i class="bi bi-tag"></i> On sale</a></li>
+                      <li><a href="/shop?sort=popular"><i class="bi bi-fire"></i> Best sellers</a></li>
+                      <li><a href="/shop?category=outerwear"><i class="bi bi-wind"></i> The outerwear edit</a></li>
+                      <li><a href="/shop?category=accessories"><i class="bi bi-smartwatch"></i> Finishing touches</a></li>
+                    </ul>
+                  </div>
+                  <a class="mega-promo" href="/shop?category=knitwear">
+                    <img src="/img/products/lookbook-hat.jpg" alt="The knitwear edit">
+                    <div>
+                      <strong>Quiet luxury,<br>layered.</strong>
+                      <span>Shop knitwear <i class="bi bi-arrow-right"></i></span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <a class="nav-link-lux <%= query.tag === 'new' ? 'is-active' : '' %>" href="/shop?tag=new">New In</a>
+          </li>
+          <li>
+            <a class="nav-link-lux <%= query.tag === 'sale' ? 'is-active' : '' %>" href="/shop?tag=sale">Sale</a>
+          </li>
+        </ul>
+      </div>
+
+      <a class="brand" href="/" aria-label="RIFAYI — home">RIFAYI<span class="brand__dot">.</span></a>
+
+      <div class="nav-right">
+        <button class="icon-btn" type="button" data-search-open aria-label="Search products"><i class="bi bi-search"></i></button>
+
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode">
+          <i class="bi bi-moon-stars icon-moon"></i>
+          <i class="bi bi-sun icon-sun"></i>
+        </button>
+
+        <a class="icon-btn nav-optional" href="/wishlist" aria-label="Wishlist"><i class="bi bi-heart"></i></a>
+
+        <div class="dropdown dropdown-lux nav-optional d-none d-md-block">
+          <% if (currentUser) { %>
+            <button class="icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+              <i class="bi bi-person"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><h6 class="dropdown-header">Hello, <%= currentUser.name.split(' ')[0] %></h6></li>
+              <li><a class="dropdown-item" href="/profile"><i class="bi bi-person"></i> My profile</a></li>
+              <li><a class="dropdown-item" href="/profile#orders"><i class="bi bi-box-seam"></i> My orders</a></li>
+              <li><a class="dropdown-item" href="/wishlist"><i class="bi bi-heart"></i> Wishlist</a></li>
+              <% if (currentUser.role === 'admin') { %>
+                <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2"></i> Admin panel</a></li>
+              <% } %>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form action="/logout" method="POST">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button>
+                </form>
+              </li>
+            </ul>
+          <% } else { %>
+            <a class="icon-btn" href="/login" aria-label="Sign in"><i class="bi bi-person"></i></a>
+          <% } %>
+        </div>
+
+        <button class="icon-btn" type="button" data-cart-open aria-label="Open shopping bag">
+          <i class="bi bi-bag"></i>
+          <span class="cart-badge <%= cartCount ? '' : 'is-empty' %>" id="cartCountBadge"><%= cartCount %></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- Mobile navigation -->
+<div class="offcanvas offcanvas-start offcanvas-lux" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+  <div class="offcanvas-header">
+    <span class="brand" id="mobileNavLabel">RIFAYI<span class="brand__dot">.</span></span>
+    <button type="button" class="icon-close" data-bs-dismiss="offcanvas" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="offcanvas-body">
+    <ul class="mobile-links">
+      <li><a href="/">Home <i class="bi bi-arrow-right"></i></a></li>
+      <li><a href="/shop">Shop All <i class="bi bi-arrow-right"></i></a></li>
+      <% navCategories.forEach(function (c) { %>
+        <li><a href="/shop?category=<%= c.slug %>"><%= c.name %> <i class="bi bi-arrow-right"></i></a></li>
+      <% }) %>
+      <li><a href="/shop?tag=new">New Arrivals <i class="bi bi-arrow-right"></i></a></li>
+      <li><a href="/shop?tag=sale">Sale <i class="bi bi-arrow-right"></i></a></li>
+    </ul>
+
+    <div class="d-grid gap-2 mb-4">
+      <% if (currentUser) { %>
+        <a href="/profile" class="btn-lux btn-lux--block"><i class="bi bi-person"></i> My account</a>
+        <% if (currentUser.role === 'admin') { %>
+          <a href="/admin" class="btn-lux btn-lux--ghost btn-lux--block"><i class="bi bi-speedometer2"></i> Admin panel</a>
+        <% } %>
+      <% } else { %>
+        <a href="/login" class="btn-lux btn-lux--block"><i class="bi bi-person"></i> Sign in</a>
+        <a href="/register" class="btn-lux btn-lux--ghost btn-lux--block">Create account</a>
+      <% } %>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between gap-2 pt-3" style="border-top:1px solid var(--line)">
+      <a href="/wishlist" class="link-lux" style="border:0"><i class="bi bi-heart"></i> Wishlist</a>
+      <button class="link-lux" type="button" data-theme-toggle style="border:0;background:none;cursor:pointer"><i class="bi bi-moon-stars"></i> Toggle theme</button>
+    </div>
+  </div>
+</div>

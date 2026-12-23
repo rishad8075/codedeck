@@ -1,0 +1,29 @@
+<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search products">
+  <div class="search-overlay__inner">
+    <div class="search-overlay__top">
+      <span class="search-overlay__label">Search RIFAYI</span>
+      <button type="button" class="icon-close" data-search-close aria-label="Close search"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <form class="search-overlay__form" action="/shop" method="GET" id="searchForm" role="search">
+      <i class="bi bi-search"></i>
+      <input class="search-overlay__input" type="search" name="q" id="searchInput" placeholder="Try “overcoat”, “linen”, “shirt”…" autocomplete="off" aria-label="Search products">
+      <button type="submit" class="btn-lux btn-lux--sm">Search</button>
+    </form>
+
+    <div class="search-suggest" id="searchSuggest">
+      <h6>Popular right now</h6>
+      <div class="search-chips">
+        <button type="button" class="search-chip" data-search-chip="overcoat">Overcoat</button>
+        <button type="button" class="search-chip" data-search-chip="shirt">Shirts</button>
+        <button type="button" class="search-chip" data-search-chip="knit">Knitwear</button>
+        <button type="button" class="search-chip" data-search-chip="trousers">Trousers</button>
+        <button type="button" class="search-chip" data-search-chip="tee">T-Shirts</button>
+        <button type="button" class="search-chip" data-search-chip="watch">Accessories</button>
+        <button type="button" class="search-chip" data-search-chip="denim">Denim</button>
+      </div>
+    </div>
+
+    <div class="search-results" id="searchResults" aria-live="polite"></div>
+  </div>
+</div>

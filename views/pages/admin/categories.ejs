@@ -1,0 +1,166 @@
+<%
+  var editCat = typeof editCategory !== 'undefined' ? editCategory : null;
+  var isEditCat = Boolean(editCat);
+  var catFormAction = isEditCat ? ('/admin/categories/' + editCat._id) : '/admin/categories';
+  var val = function (v) { return (v === undefined || v === null) ? '' : v; };
+  var totalProducts = categories.reduce(function (s, c) { return s + (c.productCount || 0); }, 0);
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Category <em>editor</em></h1>
+    <p>These collections shape the storefront navigation, home page grid and shop filters.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <a href="/shop" target="_blank" rel="noopener" class="abtn abtn--ghost"><i class="bi bi-box-arrow-up-right"></i> Preview shop</a>
+  </div>
+</div>
+
+<div class="admin-grid admin-grid--2">
+  <!-- ============ CATEGORY TABLE ============ -->
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <h2>All categories</h2>
+        <p><%= categories.length %> categor<%= categories.length === 1 ? 'y' : 'ies' %> · <%= totalProducts %> product<%= totalProducts === 1 ? '' : 's' %> assigned</p>
+      </div>
+    </div>
+
+    <% if (categories.length) { %>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Tagline</th>
+              <th class="num">Order</th>
+              <th class="num">Products</th>
+              <th>Status</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% categories.forEach(function (c) { %>
+              <tr<%= isEditCat && String(editCat._id) === String(c._id) ? ' style="background:var(--accent-soft)"' : '' %>>
+                <td>
+                  <div class="cell-flex">
+                    <img class="cell-thumb" src="<%= c.image || '/img/placeholder.svg' %>" alt="<%= c.name %>" loading="lazy">
+                    <div style="min-width:0">
+                      <a class="cell-main" href="/shop?category=<%= c.slug %>" target="_blank" rel="noopener"><%= c.name %></a>
+                      <span class="cell-sub mono">/<%= c.slug %></span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span style="font-size:.82rem"><%= c.tagline || '—' %></span>
+                  <span class="cell-sub" style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><%= c.description || '' %></span>
+                </td>
+                <td class="num"><%= c.order %></td>
+                <td class="num"><strong style="color:var(--text)"><%= c.productCount || 0 %></strong></td>
+                <td>
+                  <span class="order-status-badge status-<%= c.isActive ? 'active' : 'inactive' %>"><%= c.isActive ? 'Active' : 'Hidden' %></span>
+                </td>
+                <td>
+                  <div class="cell-actions">
+                    <a class="abtn abtn--soft abtn--icon" href="/admin/categories?edit=<%= c._id %>#categoryForm" title="Edit category" aria-label="Edit <%= c.name %>"><i class="bi bi-pencil"></i></a>
+                    <% if ((c.productCount || 0) > 0) { %>
+                      <button type="button" class="abtn abtn--ghost abtn--icon" disabled title="Move or delete the <%= c.productCount %> product(s) in this category first" aria-label="Cannot delete <%= c.name %> while it has products" style="opacity:.4;cursor:not-allowed"><i class="bi bi-trash3"></i></button>
+                    <% } else { %>
+                      <form action="/admin/categories/<%= c._id %>/delete" method="POST" data-confirm="Delete the &ldquo;<%= c.name %>&rdquo; category? This cannot be undone.">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="abtn abtn--danger abtn--icon" title="Delete category" aria-label="Delete <%= c.name %>"><i class="bi bi-trash3"></i></button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <div class="admin-empty">
+        <i class="bi bi-collection"></i>
+        <h3>No categories yet</h3>
+        <p>Create your first category using the form to bring structure to the catalogue.</p>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- ============ CREATE / EDIT FORM ============ -->
+  <section class="panel" id="categoryForm">
+    <div class="panel__head">
+      <div>
+        <h2><%= isEditCat ? 'Edit category' : 'New category' %></h2>
+        <p><%= isEditCat ? 'Update the details for “' + editCat.name + '”.' : 'Add a collection to the wardrobe.' %></p>
+      </div>
+      <% if (isEditCat) { %><span class="tag tag--gold"><i class="bi bi-pencil"></i> Editing</span><% } %>
+    </div>
+    <div class="panel__body">
+      <form action="<%= catFormAction %>" method="POST" class="admin-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="field">
+          <label class="form-label" for="catName">Name <span style="color:var(--danger)">*</span></label>
+          <input type="text" class="form-control" id="catName" name="name" value="<%= isEditCat ? editCat.name : '' %>" placeholder="e.g. Outerwear" required minlength="2" maxlength="60">
+          <% if (isEditCat) { %>
+            <p class="field__hint">Slug: <span class="mono">/<%= editCat.slug %></span> — the URL stays stable even if you rename the category.</p>
+          <% } else { %>
+            <p class="field__hint">The URL slug is created automatically from the name.</p>
+          <% } %>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="form-label" for="catTagline">Tagline</label>
+            <input type="text" class="form-control" id="catTagline" name="tagline" value="<%= isEditCat ? val(editCat.tagline) : '' %>" placeholder="Sharp. Effortless." maxlength="80">
+          </div>
+          <div class="field">
+            <label class="form-label" for="catOrder">Display order</label>
+            <input type="number" class="form-control" id="catOrder" name="order" value="<%= isEditCat ? val(editCat.order) : (categories.length + 1) %>" min="0" step="1" placeholder="1" inputmode="numeric">
+          </div>
+        </div>
+        <p class="field__hint" style="margin-top:-0.45rem;margin-bottom:1rem">Lower numbers appear first in navigation and on the home page.</p>
+
+        <div class="field">
+          <label class="form-label" for="catImage">Cover image path or URL</label>
+          <input type="text" class="form-control" id="catImage" name="image" value="<%= isEditCat ? val(editCat.image) : '' %>" placeholder="/img/products/overcoat-blue.jpg" spellcheck="false" maxlength="300">
+          <p class="field__hint">Shown on the home page category card. Use a local path from <span class="mono">/img/products/</span> or a full image URL.</p>
+          <% if (isEditCat && editCat.image) { %>
+            <div class="image-previews" style="margin-top:.6rem">
+              <div class="image-preview" style="width:84px;height:104px"><img src="<%= editCat.image %>" alt="<%= editCat.name %> cover preview" loading="lazy"></div>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="field">
+          <label class="form-label" for="catDescription">Description</label>
+          <textarea class="form-control" id="catDescription" name="description" rows="3" maxlength="400" placeholder="A short sentence that appears under the heading on the collection page."><%= isEditCat ? val(editCat.description) : '' %></textarea>
+        </div>
+
+        <div class="field">
+          <label class="toggle-row" for="catActive" style="background:var(--surface-2)">
+            <input class="form-check-input" type="checkbox" id="catActive" name="isActive" <%= (!isEditCat || editCat.isActive) ? 'checked' : '' %>>
+            <span>
+              <strong>Active — show in navigation and shop filters</strong>
+              <small>Untick to hide this collection from the storefront.</small>
+            </span>
+          </label>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.1rem">
+          <button type="submit" class="abtn abtn--gold" style="flex:1"><i class="bi <%= isEditCat ? 'bi-check-lg' : 'bi-plus-lg' %>"></i> <%= isEditCat ? 'Update category' : 'Create category' %></button>
+          <% if (isEditCat) { %>
+            <a href="/admin/categories" class="abtn abtn--ghost">Cancel</a>
+          <% } %>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<% if (isEditCat) { %>
+  <div class="note-box" style="margin-top:1.15rem">
+    <i class="bi bi-info-circle"></i>
+    <span>You’re editing <strong><%= editCat.name %></strong>. Categories with products attached can’t be deleted — move those pieces to another category first.</span>
+  </div>
+<% } %>

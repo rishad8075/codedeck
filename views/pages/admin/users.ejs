@@ -1,0 +1,122 @@
+<%
+  var q = typeof q !== 'undefined' ? q : '';
+  var fmtDate = function (d) { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var totalMembers = users.filter(function (u) { return u.role !== 'admin'; }).length;
+  var totalBlocked = users.filter(function (u) { return u.isBlocked; }).length;
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Customer <em>directory</em></h1>
+    <p>Everyone who has an account with RIFAYI — their order history, lifetime spend and account access.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <span class="tag"><i class="bi bi-people"></i> <%= totalMembers %> member<%= totalMembers === 1 ? '' : 's' %></span>
+    <% if (totalBlocked > 0) { %><span class="tag tag--red"><i class="bi bi-slash-circle"></i> <%= totalBlocked %> blocked</span><% } %>
+  </div>
+</div>
+
+<form class="admin-filters" action="/admin/users" method="GET" role="search">
+  <div class="admin-filters__search">
+    <i class="bi bi-search"></i>
+    <input type="search" class="form-control" name="q" value="<%= q %>" placeholder="Search customers by name or email…" aria-label="Search customers" autocomplete="off">
+  </div>
+  <button type="submit" class="abtn abtn--primary abtn--sm"><i class="bi bi-search"></i> Search</button>
+  <% if (q) { %>
+    <a href="/admin/users" class="abtn abtn--ghost abtn--sm"><i class="bi bi-x-lg"></i> Clear</a>
+  <% } %>
+  <span class="admin-filters__meta"><%= users.length %> account<%= users.length === 1 ? '' : 's' %><%= q ? ' match' : '' %></span>
+</form>
+
+<section class="panel">
+  <% if (users.length) { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Role</th>
+            <th class="num">Orders</th>
+            <th class="num">Lifetime spend</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(function (u) {
+               var initial = (u.name || '?').trim().charAt(0).toUpperCase();
+               var isAdmin = u.role === 'admin';
+          %>
+            <tr>
+              <td>
+                <div class="cell-flex">
+                  <span class="avatar-sm<%= isAdmin ? ' avatar-sm--dark' : '' %>"><%= initial %></span>
+                  <div style="min-width:0">
+                    <span class="cell-main"><%= u.name %></span>
+                    <span class="cell-sub"><%= u.email %></span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <% if (isAdmin) { %>
+                  <span class="tag tag--gold"><i class="bi bi-shield-lock"></i> Admin</span>
+                <% } else { %>
+                  <span class="tag tag--outline">Customer</span>
+                <% } %>
+              </td>
+              <td class="num">
+                <% if (u.ordersCount > 0) { %>
+                  <a href="/admin/orders?q=<%= encodeURIComponent(u.email) %>" style="text-decoration:underline;color:var(--text);font-weight:600"><%= u.ordersCount %></a>
+                <% } else { %>
+                  <span class="text-muted-2">0</span>
+                <% } %>
+              </td>
+              <td class="num">
+                <strong style="color:<%= u.spent > 0 ? 'var(--text)' : 'var(--muted)' %>"><%= formatINR(u.spent || 0) %></strong>
+              </td>
+              <td><span style="white-space:nowrap"><%= fmtDate(u.createdAt) %></span></td>
+              <td>
+                <% if (isAdmin) { %>
+                  <span class="order-status-badge status-active">Active</span>
+                <% } else if (u.isBlocked) { %>
+                  <span class="order-status-badge status-inactive">Blocked</span>
+                <% } else { %>
+                  <span class="order-status-badge status-active">Active</span>
+                <% } %>
+              </td>
+              <td>
+                <div class="cell-actions">
+                  <% if (isAdmin) { %>
+                    <span class="text-muted-2" style="font-size:.72rem">Protected</span>
+                  <% } else if (u.isBlocked) { %>
+                    <form action="/admin/users/<%= u._id %>/block" method="POST" data-confirm="Unblock <%= u.name %>? They will be able to sign in and shop again.">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button type="submit" class="abtn abtn--ghost abtn--sm" title="Unblock customer"><i class="bi bi-unlock"></i> Unblock</button>
+                    </form>
+                  <% } else { %>
+                    <form action="/admin/users/<%= u._id %>/block" method="POST" data-confirm="Block <%= u.name %> (${email})? They will be signed out and unable to log in." data-confirm-fill="<%= u.email %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button type="submit" class="abtn abtn--danger abtn--sm" title="Block customer"><i class="bi bi-slash-circle"></i> Block</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } else { %>
+    <div class="admin-empty">
+      <i class="bi bi-people"></i>
+      <h3>No customers found</h3>
+      <p><%= q ? 'No accounts match “' + q + '”. Check the spelling or clear the search.' : 'Registered shoppers will appear here as soon as they create an account.' %></p>
+      <% if (q) { %><a href="/admin/users" class="abtn abtn--ghost abtn--sm"><i class="bi bi-arrow-counterclockwise"></i> Show all customers</a><% } %>
+    </div>
+  <% } %>
+</section>
+
+<div class="note-box" style="margin-top:1.15rem">
+  <i class="bi bi-shield-check"></i>
+  <span><strong>Blocking a customer</strong> prevents them from signing in but keeps their order history intact. Admin accounts can never be blocked from the studio. Orders placed as a guest are not linked to any account.</span>
+</div>

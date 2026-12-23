@@ -1,0 +1,333 @@
+<%
+  var _sizes = product.sizes || [];
+  var _colors = product.colors || [];
+  var _selectedSize = _sizes.find(function (s) { return s.stock > 0; }) || _sizes[0] || null;
+  var _images = (product.images && product.images.length) ? product.images : ['/img/placeholder.svg'];
+  var _avg = Number(product.ratingsAvg) || 0;
+  var _count = Number(product.ratingsCount) || 0;
+  var _discount = product.discountPercent || 0;
+  var _cat = product.category || null;
+  var _wished = Boolean(inWishlist);
+%>
+<div class="container">
+  <nav aria-label="breadcrumb" class="pt-4">
+    <ol class="breadcrumb-lux mb-0">
+      <li><a href="/">Home</a></li>
+      <li><a href="/shop">Shop</a></li>
+      <% if (_cat) { %><li><a href="/shop?category=<%= _cat.slug %>"><%= _cat.name %></a></li><% } %>
+      <li class="current"><%= product.name %></li>
+    </ol>
+  </nav>
+
+  <div class="product-layout">
+    <!-- ============ GALLERY ============ -->
+    <div class="product-gallery" data-aos="fade-up">
+      <div class="product-thumbs" role="tablist" aria-label="Product images">
+        <% _images.forEach(function (img, i) { %>
+          <button type="button" class="product-thumb<%= i === 0 ? ' is-active' : '' %>" data-gallery-thumb="<%= i %>" data-src="<%= img %>" aria-label="Show image <%= i + 1 %> of <%= _images.length %>">
+            <img src="<%= img %>" alt="<%= product.name %> — view <%= i + 1 %>" loading="lazy" width="84" height="112">
+          </button>
+        <% }) %>
+      </div>
+
+      <figure class="product-main-img" id="productMainImg">
+        <div class="product-main-img__flags">
+          <% if (_discount > 0) { %><span class="badge-tag badge-tag--sale">−<%= _discount %>% off</span><% } %>
+          <% if (product.isNewArrival) { %><span class="badge-tag badge-tag--new">New arrival</span><% } %>
+          <% if (product.isFeatured) { %><span class="badge-tag">Editor’s pick</span><% } %>
+        </div>
+        <img src="<%= _images[0] %>" alt="<%= product.name %>" id="galleryMain" width="800" height="1000" fetchpriority="high">
+        <span class="product-main-img__hint"><i class="bi bi-zoom-in"></i> Hover to zoom</span>
+      </figure>
+    </div>
+
+    <!-- ============ INFO ============ -->
+    <div class="product-info" data-aos="fade-up" data-aos-delay="100">
+      <% if (_cat) { %><a class="product-info__cat" href="/shop?category=<%= _cat.slug %>"><%= _cat.name %></a><% } %>
+      <h1><%= product.name %></h1>
+
+      <div class="product-rating">
+        <span class="stars" aria-label="Rated <%= _avg.toFixed(1) %> out of 5">
+          <% for (var s = 1; s <= 5; s++) { %><i class="bi <%= s <= Math.round(_avg) ? 'bi-star-fill' : 'bi-star' %>"></i><% } %>
+        </span>
+        <% if (_count > 0) { %>
+          <span><%= _avg.toFixed(1) %> · <a href="#reviews"><%= _count %> review<%= _count === 1 ? '' : 's' %></a></span>
+        <% } else { %>
+          <span><a href="#reviews">Be the first to review</a></span>
+        <% } %>
+        <% if (product.numSold > 0) { %><span>· <%= product.numSold %>+ sold</span><% } %>
+      </div>
+
+      <div class="product-price">
+        <span class="price"><%= formatINR(product.price) %></span>
+        <% if (product.oldPrice > product.price) { %>
+          <span class="price-old"><%= formatINR(product.oldPrice) %></span>
+          <span class="discount-pill">Save <%= formatINR(product.oldPrice - product.price) %></span>
+        <% } %>
+      </div>
+      <p class="tax-note">MRP inclusive of all taxes. Free shipping on orders above <%= formatINR(freeShippingThreshold) %>.</p>
+
+      <% if (product.shortDescription) { %>
+        <p class="product-short"><%= product.shortDescription %></p>
+      <% } %>
+
+      <form action="/cart/add" method="POST" id="productForm" data-product-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="productId" value="<%= product._id %>">
+
+        <% if (_colors.length) { %>
+          <div class="option-block">
+            <div class="option-head">
+              <label class="form-label">Colour: <span class="selected-val" id="colorLabel"><%= _colors[0].name %></span></label>
+            </div>
+            <div class="swatches-row" role="radiogroup" aria-label="Colour">
+              <% _colors.forEach(function (c, i) { %>
+                <label class="swatch-opt" title="<%= c.name %>">
+                  <input type="radio" name="color" value="<%= c.name %>" <%= i === 0 ? 'checked' : '' %>>
+                  <i style="--sw: <%= c.hex || '#1a1a1a' %>"></i>
+                  <small><%= c.name %></small>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <% if (_sizes.length) { %>
+          <div class="option-block">
+            <div class="option-head">
+              <label class="form-label">Size</label>
+              <span class="selected-val" id="sizeStockLabel">
+                <% if (_selectedSize && _selectedSize.stock > 0) { %>
+                  <%= _selectedSize.stock <= 4 ? 'Only ' + _selectedSize.stock + ' left' : 'In stock' %>
+                <% } else { %>Sold out<% } %>
+              </span>
+            </div>
+            <div class="size-options" id="sizeOptions" role="radiogroup" aria-label="Size">
+              <% _sizes.forEach(function (sz) { %>
+                <label class="size-opt" title="<%= sz.stock > 0 ? sz.stock + ' in stock' : 'Sold out' %>">
+                  <input type="radio" name="size" value="<%= sz.size %>" data-stock="<%= sz.stock %>" <%= _selectedSize && _selectedSize.size === sz.size ? 'checked' : '' %> <%= sz.stock > 0 ? '' : 'disabled' %>>
+                  <span><%= sz.size %></span>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="product-buy">
+          <div class="qty-stepper" data-qty-stepper>
+            <button type="button" data-qty-step="-1" aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+            <input type="number" name="qty" id="qtyInput" value="1" min="1" max="<%= _selectedSize && _selectedSize.stock > 0 ? _selectedSize.stock : 1 %>" inputmode="numeric" aria-label="Quantity">
+            <button type="button" data-qty-step="1" aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+          </div>
+
+          <% if (totalStock > 0) { %>
+            <button type="submit" class="btn-lux btn-lux--lg" id="addToBagBtn">
+              <i class="bi bi-bag-plus"></i> Add to bag — <%= formatINR(product.price) %>
+            </button>
+          <% } else { %>
+            <button type="button" class="btn-lux btn-lux--lg" disabled>
+              <i class="bi bi-x-circle"></i> Sold out
+            </button>
+          <% } %>
+
+          <button type="button" class="btn-wish-lg<%= _wished ? ' is-active' : '' %>" data-wishlist="<%= product._id %>" aria-label="<%= _wished ? 'Remove from' : 'Add to' %> wishlist" aria-pressed="<%= _wished ? 'true' : 'false' %>">
+            <i class="bi <%= _wished ? 'bi-heart-fill' : 'bi-heart' %>"></i>
+          </button>
+        </div>
+      </form>
+
+      <% if (totalStock <= 0) { %>
+        <p class="stock-note is-out"><i class="bi bi-exclamation-circle"></i> This piece is currently sold out — check back soon or explore similar styles below.</p>
+      <% } else if (totalStock <= 8) { %>
+        <p class="stock-note is-low"><i class="bi bi-fire"></i> Only <%= totalStock %> left in stock — crafted in small runs.</p>
+      <% } else { %>
+        <p class="stock-note"><i class="bi bi-check-circle"></i> In stock — dispatch within 24 hours.</p>
+      <% } %>
+
+      <ul class="product-perks">
+        <li><i class="bi bi-truck"></i> Free shipping over <%= formatINR(freeShippingThreshold) %></li>
+        <li><i class="bi bi-arrow-repeat"></i> 7-day easy returns</li>
+        <li><i class="bi bi-shield-check"></i> 100% secure payments</li>
+      </ul>
+
+      <div class="accordion accordion-lux" id="productAccordion">
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="accHeadDesc">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#accDesc" aria-expanded="true" aria-controls="accDesc">The details</button>
+          </h2>
+          <div class="accordion-collapse collapse show" id="accDesc" aria-labelledby="accHeadDesc" data-bs-parent="#productAccordion">
+            <div class="accordion-body">
+              <p style="white-space:pre-line;margin-bottom:.8rem"><%= product.description %></p>
+              <p style="margin-bottom:0;color:var(--muted);font-size:.82rem">Style code: RIF-<%= String(product.slug).slice(0, 14).toUpperCase().replace(/-/g, '') %></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="accHeadFabric">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accFabric" aria-expanded="false" aria-controls="accFabric">Fabric &amp; fit</button>
+          </h2>
+          <div class="accordion-collapse collapse" id="accFabric" aria-labelledby="accHeadFabric" data-bs-parent="#productAccordion">
+            <div class="accordion-body">
+              <ul class="spec-list">
+                <li><span>Fabric</span><strong><%= product.fabric || 'Premium cotton blend' %></strong></li>
+                <li><span>Fit</span><strong><%= product.fit || 'True to size' %></strong></li>
+                <li><span>Care</span><strong><%= product.care || 'Gentle machine wash cold, dry in shade.' %></strong></li>
+                <% if (_cat) { %><li><span>Category</span><strong><%= _cat.name %></strong></li><% } %>
+                <% if (product.tags && product.tags.length) { %><li><span>Style</span><strong><%= product.tags.join(' · ') %></strong></li><% } %>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="accHeadShip">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accShip" aria-expanded="false" aria-controls="accShip">Shipping &amp; returns</button>
+          </h2>
+          <div class="accordion-collapse collapse" id="accShip" aria-labelledby="accHeadShip" data-bs-parent="#productAccordion">
+            <div class="accordion-body">
+              <p style="margin-bottom:.6rem"><strong>Dispatch:</strong> Orders are packed and handed to our courier partner within 24 hours on business days. Delivery usually takes 3–6 working days across India.</p>
+              <p style="margin-bottom:.6rem"><strong>Shipping:</strong> Complimentary on orders above <%= formatINR(freeShippingThreshold) %>; a flat <%= formatINR(shippingFlatRate) %> applies below that.</p>
+              <p style="margin-bottom:0"><strong>Returns:</strong> Not the right fit? Request an exchange or return within 7 days of delivery — unworn, with tags intact.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="accHeadSize">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accSize" aria-expanded="false" aria-controls="accSize">Size guide</button>
+          </h2>
+          <div class="accordion-collapse collapse" id="accSize" aria-labelledby="accHeadSize" data-bs-parent="#productAccordion">
+            <div class="accordion-body">
+              <div class="table-responsive">
+                <table class="size-table">
+                  <thead>
+                    <tr><th>Size</th><th>Chest</th><th>Waist</th><th>Length</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>S</td><td>38"</td><td>30–32"</td><td>28"</td></tr>
+                    <tr><td>M</td><td>40"</td><td>32–34"</td><td>29"</td></tr>
+                    <tr><td>L</td><td>42"</td><td>34–36"</td><td>30"</td></tr>
+                    <tr><td>XL</td><td>44"</td><td>36–38"</td><td>31"</td></tr>
+                    <tr><td>XXL</td><td>46"</td><td>38–40"</td><td>32"</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="form-text mt-2 mb-0">Trousers are sized by waist in inches (30–40). Knitwear runs true to size; size up for a more relaxed fit. Still unsure? Write to <a href="mailto:care@rifayi.com" style="color:var(--accent-strong)">care@rifayi.com</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REVIEWS ============ -->
+<section class="section section--alt" id="reviews">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">Client reviews</p>
+        <h2>What owners <em>say</em></h2>
+      </div>
+    </div>
+
+    <div class="reviews-layout">
+      <div class="review-summary" data-aos="fade-up">
+        <div class="review-summary__avg"><%= _count ? _avg.toFixed(1) : '—' %></div>
+        <div>
+          <span class="stars" aria-hidden="true">
+            <% for (var st = 1; st <= 5; st++) { %><i class="bi <%= st <= Math.round(_avg) ? 'bi-star-fill' : 'bi-star' %>"></i><% } %>
+          </span>
+          <p>Based on <%= _count %> review<%= _count === 1 ? '' : 's' %> for <%= product.name %></p>
+        </div>
+      </div>
+
+      <div>
+        <% if (reviews.length) { %>
+          <% reviews.forEach(function (r) { %>
+            <article class="review-card" data-aos="fade-up">
+              <div class="review-card__head">
+                <div class="review-card__author">
+                  <span class="avatar"><%= String(r.name || 'R').charAt(0).toUpperCase() %></span>
+                  <div>
+                    <strong><%= r.name %></strong>
+                    <span><%= new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %> · Verified buyer</span>
+                  </div>
+                </div>
+                <div class="review-card__stars" aria-label="<%= r.rating %> out of 5 stars">
+                  <% for (var k = 1; k <= 5; k++) { %><i class="bi <%= k <= r.rating ? 'bi-star-fill' : 'bi-star' %>"></i><% } %>
+                </div>
+              </div>
+              <% if (r.title) { %><h4><%= r.title %></h4><% } %>
+              <p><%= r.comment %></p>
+            </article>
+          <% }) %>
+        <% } else { %>
+          <div class="empty-state" style="text-align:left">
+            <i class="bi bi-chat-quote"></i>
+            <h3>No reviews yet</h3>
+            <p style="margin-left:0">Be the first to share your thoughts on this piece — your review helps other shoppers choose well.</p>
+          </div>
+        <% } %>
+
+        <% if (currentUser) { %>
+          <div class="review-form-card" id="reviewForm">
+            <h4><%= hasReviewed ? 'Update your review' : 'Write a review' %></h4>
+            <% if (hasReviewed) { %>
+              <p class="form-text mb-3">You’ve already reviewed this piece — submitting again will update your existing review.</p>
+            <% } %>
+            <form action="/products/<%= product._id %>/reviews" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="mb-3">
+                <label class="form-label d-block">Your rating</label>
+                <div class="star-input">
+                  <% [5, 4, 3, 2, 1].forEach(function (n) { %>
+                    <input type="radio" id="star<%= n %>" name="rating" value="<%= n %>" <%= n === 5 ? 'checked' : '' %>>
+                    <label for="star<%= n %>" title="<%= n %> star<%= n > 1 ? 's' : '' %>"><i class="bi bi-star-fill"></i></label>
+                  <% }) %>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="reviewTitle">Title <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+                <input type="text" class="form-control" id="reviewTitle" name="title" maxlength="120" placeholder="Sum it up in a few words">
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="reviewComment">Your review</label>
+                <textarea class="form-control" id="reviewComment" name="comment" rows="4" minlength="10" maxlength="1200" required placeholder="How is the fit, fabric and quality? (10–1200 characters)"></textarea>
+              </div>
+              <button type="submit" class="btn-lux">Submit review <i class="bi bi-arrow-right"></i></button>
+            </form>
+          </div>
+        <% } else { %>
+          <div class="review-note">
+            <i class="bi bi-patch-check"></i>
+            <span>Bought this piece? <a href="/login">Sign in</a> to leave a review and help others choose well.</span>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RELATED ============ -->
+<% if (related && related.length) { %>
+<section class="section" id="related">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">Complete the look</p>
+        <h2>You may also <em>like</em></h2>
+      </div>
+      <% if (_cat) { %><a href="/shop?category=<%= _cat.slug %>" class="link-lux">More <%= _cat.name.toLowerCase() %> <i class="bi bi-arrow-right"></i></a><% } %>
+    </div>
+    <div class="product-grid">
+      <% related.forEach(function (p, i) { %>
+        <div data-aos="fade-up" data-aos-delay="<%= i * 70 %>">
+          <%- include('../partials/product-card', { product: p }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>

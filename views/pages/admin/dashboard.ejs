@@ -1,0 +1,358 @@
+<%
+  var fmtNum = function (n) { return Number(n || 0).toLocaleString('en-IN'); };
+  var compactINR = function (n) {
+    n = Number(n) || 0;
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(1) + 'Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
+    if (n >= 1000) return '₹' + (n / 1000).toFixed(1) + 'k';
+    return '₹' + n;
+  };
+  var fmtDay = function (iso) {
+    try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return iso; }
+  };
+  var fmtDayShort = function (d) {
+    try { return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }); } catch (e) { return ''; }
+  };
+  var timeAgo = function (d) {
+    var diff = Math.max(0, Date.now() - new Date(d).getTime());
+    var mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + 'm ago';
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    var days = Math.floor(hrs / 24);
+    if (days < 7) return days + 'd ago';
+    return fmtDayShort(d);
+  };
+  var weekTotal = (days || []).reduce(function (s, d) { return s + (d.total || 0); }, 0);
+  var weekOrders = (days || []).reduce(function (s, d) { return s + (d.orders || 0); }, 0);
+  var statusTotal = ORDER_STATUSES.reduce(function (s, st) { return s + (statusCounts[st] || 0); }, 0);
+  var maxStatus = Math.max(1, ORDER_STATUSES.reduce(function (m, st) { return Math.max(m, statusCounts[st] || 0); }, 0));
+  var payLabel = { paid: 'Paid', pending: 'Unpaid', failed: 'Failed', refunded: 'Refunded', cod: 'COD' };
+  var stockPill = function (n) { return n <= 0 ? 'stock-pill--out' : (n <= 5 ? 'stock-pill--low' : 'stock-pill--ok'); };
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Store <em>overview</em></h1>
+    <p>A live snapshot of RIFAYI — revenue, orders, stock and the people behind them.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <a href="/admin/products/new" class="abtn abtn--gold"><i class="bi bi-plus-lg"></i> New product</a>
+    <a href="/admin/orders?status=pending" class="abtn abtn--ghost"><i class="bi bi-receipt"></i> Pending orders</a>
+  </div>
+</div>
+
+<% if (stats.pendingOrders > 0) { %>
+  <div class="note-box note-box--warning mb-3">
+    <i class="bi bi-hourglass-split"></i>
+    <span><strong><%= stats.pendingOrders %> order<%= stats.pendingOrders === 1 ? '' : 's' %></strong> awaiting confirmation. <a href="/admin/orders?status=pending" style="color:inherit;text-decoration:underline">Review them now →</a></span>
+  </div>
+<% } %>
+<% if (stats.outOfStock > 0) { %>
+  <div class="note-box note-box--danger mb-3">
+    <i class="bi bi-exclamation-octagon"></i>
+    <span><strong><%= stats.outOfStock %> product<%= stats.outOfStock === 1 ? ' is' : 's are' %></strong> completely out of stock and hidden from quick add. <a href="/admin/products" style="color:inherit;text-decoration:underline">Restock inventory →</a></span>
+  </div>
+<% } %>
+
+<!-- ============ STAT CARDS ============ -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon"><i class="bi bi-currency-rupee"></i></span>
+      <span class="stat-card__tag">All time</span>
+    </div>
+    <p class="stat-card__label">Total revenue</p>
+    <p class="stat-card__value"><%= formatINR(stats.revenue) %></p>
+    <p class="stat-card__meta"><i class="bi bi-check-circle"></i> Collected: <%= formatINR(stats.collected) %></p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-graph-up-arrow"></i></span>
+      <span class="stat-card__tag">Last 7 days</span>
+    </div>
+    <p class="stat-card__label">Weekly revenue</p>
+    <p class="stat-card__value"><%= formatINR(weekTotal) %></p>
+    <p class="stat-card__meta"><i class="bi bi-bag-check"></i> <%= weekOrders %> order<%= weekOrders === 1 ? '' : 's' %> this week</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-receipt-cutoff"></i></span>
+      <span class="stat-card__tag">Excl. cancelled</span>
+    </div>
+    <p class="stat-card__label">Total orders</p>
+    <p class="stat-card__value"><%= fmtNum(stats.totalOrders) %></p>
+    <p class="stat-card__meta"><i class="bi bi-hourglass"></i> <%= stats.pendingOrders %> pending confirmation</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon"><i class="bi bi-pie-chart"></i></span>
+      <span class="stat-card__tag">Average</span>
+    </div>
+    <p class="stat-card__label">Avg. order value</p>
+    <p class="stat-card__value"><%= formatINR(stats.avgOrder) %></p>
+    <p class="stat-card__meta"><i class="bi bi-tags"></i> Across all orders</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-bag"></i></span>
+      <span class="stat-card__tag">Live</span>
+    </div>
+    <p class="stat-card__label">Products</p>
+    <p class="stat-card__value"><%= fmtNum(stats.totalProducts) %></p>
+    <p class="stat-card__meta"><i class="bi bi-box-seam"></i> <%= stats.outOfStock %> out of stock</p>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-people"></i></span>
+      <span class="stat-card__tag">Members</span>
+    </div>
+    <p class="stat-card__label">Customers</p>
+    <p class="stat-card__value"><%= fmtNum(stats.totalUsers) %></p>
+    <p class="stat-card__meta"><i class="bi bi-person-plus"></i> Registered shoppers</p>
+  </div>
+
+  <div class="stat-card<%= stats.pendingOrders > 0 ? ' stat-card--alert' : '' %>">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--red"><i class="bi bi-hourglass-split"></i></span>
+      <span class="stat-card__tag">Action needed</span>
+    </div>
+    <p class="stat-card__label">Pending orders</p>
+    <p class="stat-card__value"><%= fmtNum(stats.pendingOrders) %></p>
+    <p class="stat-card__meta"><i class="bi bi-arrow-right"></i> <a href="/admin/orders?status=pending" style="text-decoration:underline;color:inherit">Process queue</a></p>
+  </div>
+
+  <div class="stat-card<%= stats.outOfStock > 0 ? ' stat-card--alert' : '' %>">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--red"><i class="bi bi-exclamation-octagon"></i></span>
+      <span class="stat-card__tag">Inventory</span>
+    </div>
+    <p class="stat-card__label">Out of stock</p>
+    <p class="stat-card__value"><%= fmtNum(stats.outOfStock) %></p>
+    <p class="stat-card__meta"><i class="bi bi-box"></i> <%= lowStock.length %> low-stock alert<%= lowStock.length === 1 ? '' : 's' %></p>
+  </div>
+</div>
+
+<!-- ============ CHARTS ROW ============ -->
+<div class="admin-grid admin-grid--2">
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <h2>Revenue pulse</h2>
+        <p>Daily order value over the last seven days</p>
+      </div>
+      <div class="chart-legend"><span><i></i> Revenue</span></div>
+    </div>
+    <div class="panel__body">
+      <div class="chart-bars" role="img" aria-label="Bar chart of daily revenue for the last seven days">
+        <% days.forEach(function (d) { %>
+          <div class="chart-bar" title="<%= fmtDay(d.date) %> — <%= formatINR(d.total) %> from <%= d.orders %> order<%= d.orders === 1 ? '' : 's' %>">
+            <span class="chart-bar__val"><%= d.total > 0 ? compactINR(d.total) : '—' %></span>
+            <div class="chart-bar__track">
+              <div class="chart-bar__fill<%= d.total > 0 ? '' : ' is-zero' %>" style="height: <%= Math.max(4, d.height || 4) %>%"></div>
+            </div>
+            <span class="chart-bar__label"><%= d.label %></span>
+            <span class="chart-bar__date"><%= fmtDay(d.date) %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <h2>Order status</h2>
+        <p>Where every order stands right now</p>
+      </div>
+      <a href="/admin/orders" class="panel__head-link">All orders →</a>
+    </div>
+    <div class="panel__body">
+      <% if (statusTotal > 0) { %>
+        <div class="status-rows">
+          <% ORDER_STATUSES.forEach(function (st) {
+               var count = statusCounts[st] || 0;
+               var width = Math.round((count / statusTotal) * 100);
+          %>
+            <div class="status-row">
+              <span class="status-row__name"><i class="bar-<%= st %>"></i> <%= st %></span>
+              <div class="status-row__track"><div class="status-row__fill bar-<%= st %>" style="width: <%= count > 0 ? Math.max(4, width) : 0 %>%"></div></div>
+              <span class="status-row__count"><%= count %></span>
+            </div>
+          <% }) %>
+        </div>
+        <div class="note-box mt-4">
+          <i class="bi bi-info-circle"></i>
+          <span><strong><%= statusTotal %> order<%= statusTotal === 1 ? '' : 's' %></strong> in total. Statuses update from each order’s detail page and are visible to customers in their order timeline.</span>
+        </div>
+      <% } else { %>
+        <div class="admin-empty" style="padding:1.8rem 0.5rem">
+          <i class="bi bi-pie-chart"></i>
+          <h3 style="font-size:1.15rem">No orders yet</h3>
+          <p class="mb-0">Once customers start checking out, the status split will appear here.</p>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</div>
+
+<!-- ============ RECENT ORDERS + SIDE LISTS ============ -->
+<div class="admin-grid admin-grid--2" style="margin-top:1.15rem">
+  <section class="panel">
+    <div class="panel__head">
+      <div>
+        <h2>Recent orders</h2>
+        <p>The latest activity across the store</p>
+      </div>
+      <a href="/admin/orders" class="panel__head-link">View all →</a>
+    </div>
+
+    <% if (recentOrders.length) { %>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th class="num">Total</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% recentOrders.forEach(function (o) {
+                 var customer = o.user ? o.user.name : ((o.shippingAddress && o.shippingAddress.fullName) || 'Guest');
+                 var pStatus = (o.payment && o.payment.status) || (o.isPaid ? 'paid' : 'pending');
+                 var pClass = pStatus === 'cod' ? 'status-unpaid' : ('status-' + pStatus);
+            %>
+              <tr>
+                <td>
+                  <a class="cell-main mono" href="/admin/orders/<%= o._id %>"><%= o.orderNumber %></a>
+                  <span class="cell-sub"><%= timeAgo(o.createdAt) %></span>
+                </td>
+                <td>
+                  <span class="cell-main" style="font-weight:500"><%= customer %></span>
+                  <span class="cell-sub"><%= o.user ? 'Member' : 'Guest checkout' %></span>
+                </td>
+                <td class="num"><strong style="color:var(--text)"><%= formatINR(o.total) %></strong></td>
+                <td>
+                  <span class="order-status-badge <%= pClass %>"><%= payLabel[pStatus] || pStatus %></span>
+                </td>
+                <td><span class="order-status-badge status-<%= o.status %>"><%= o.status %></span></td>
+                <td class="cell-actions">
+                  <a class="abtn abtn--ghost abtn--icon" href="/admin/orders/<%= o._id %>" aria-label="View order <%= o.orderNumber %>" title="View order"><i class="bi bi-arrow-right"></i></a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <div class="admin-empty">
+        <i class="bi bi-receipt"></i>
+        <h3>No orders yet</h3>
+        <p>When a customer places an order it will show up here instantly.</p>
+        <a href="/shop" target="_blank" rel="noopener" class="abtn abtn--ghost abtn--sm">Open storefront <i class="bi bi-box-arrow-up-right"></i></a>
+      </div>
+    <% } %>
+  </section>
+
+  <div class="admin-stack">
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Top sellers</h2>
+          <p>Ranked by pieces sold</p>
+        </div>
+        <a href="/admin/products" class="panel__head-link">Catalogue →</a>
+      </div>
+      <% if (topProducts.length) { %>
+        <div class="rank-list">
+          <% topProducts.forEach(function (p, i) { %>
+            <div class="rank-item">
+              <span class="rank-num"><%= i + 1 %></span>
+              <img class="cell-thumb" src="<%= (p.images && p.images[0]) || '/img/placeholder.svg' %>" alt="<%= p.name %>" loading="lazy">
+              <div class="rank-item__info">
+                <strong><%= p.name %></strong>
+                <span><%= formatINR(p.price) %></span>
+              </div>
+              <div class="rank-item__metric">
+                <strong><%= fmtNum(p.numSold) %></strong>
+                <span>sold</span>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="admin-empty" style="padding:1.8rem 1rem">
+          <i class="bi bi-trophy"></i>
+          <h3 style="font-size:1.1rem">No sales data yet</h3>
+          <p class="mb-0">Your best performers will be ranked here.</p>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <div>
+          <h2>Low stock</h2>
+          <p>10 or fewer pieces remaining</p>
+        </div>
+        <a href="/admin/products?status=low" class="panel__head-link">Manage →</a>
+      </div>
+      <% if (lowStock.length) { %>
+        <div class="stock-list">
+          <% lowStock.forEach(function (p) { %>
+            <div class="stock-item">
+              <img class="cell-thumb" src="<%= p.image || '/img/placeholder.svg' %>" alt="<%= p.name %>" loading="lazy">
+              <div class="stock-item__info">
+                <strong><%= p.name %></strong>
+                <span><%= formatINR(p.price) %></span>
+              </div>
+              <span class="stock-pill <%= stockPill(p.stock) %>">
+                <i class="bi <%= p.stock <= 0 ? 'bi-x-circle' : 'bi-exclamation-triangle' %>"></i>
+                <%= p.stock <= 0 ? 'Sold out' : p.stock + ' left' %>
+              </span>
+              <a class="abtn abtn--ghost abtn--icon" href="/admin/products/<%= p._id %>/edit" aria-label="Edit <%= p.name %>" title="Edit product"><i class="bi bi-pencil"></i></a>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="admin-empty" style="padding:1.8rem 1rem">
+          <i class="bi bi-box-seam"></i>
+          <h3 style="font-size:1.1rem">Everything is stocked</h3>
+          <p class="mb-0">No products are running low right now.</p>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+
+<!-- ============ SHORTCUTS ============ -->
+<section class="panel" style="margin-top:1.15rem">
+  <div class="panel__head">
+    <div>
+      <h2>Studio shortcuts</h2>
+      <p>Jump straight into the tasks you do most</p>
+    </div>
+  </div>
+  <div class="panel__body">
+    <div class="admin-grid admin-grid--3">
+      <a class="quick-link" href="/admin/products/new"><i class="bi bi-plus-square"></i> Add a new product <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/products"><i class="bi bi-bag"></i> Manage catalogue <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/orders"><i class="bi bi-receipt"></i> Process orders <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/coupons"><i class="bi bi-ticket-perforated"></i> Create a coupon <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/categories"><i class="bi bi-collection"></i> Edit categories <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/users"><i class="bi bi-people"></i> View customers <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/admin/subscribers"><i class="bi bi-envelope-paper"></i> Newsletter list <i class="bi bi-arrow-right"></i></a>
+      <a class="quick-link" href="/" target="_blank" rel="noopener"><i class="bi bi-shop"></i> Open storefront <i class="bi bi-box-arrow-up-right"></i></a>
+      <a class="quick-link" href="/shop?tag=new" target="_blank" rel="noopener"><i class="bi bi-stars"></i> Preview new arrivals <i class="bi bi-box-arrow-up-right"></i></a>
+    </div>
+  </div>
+</section>

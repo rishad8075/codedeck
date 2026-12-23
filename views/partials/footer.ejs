@@ -1,0 +1,57 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/">RIFAYI<span class="brand__dot">.</span></a>
+        <p>Considered menswear for the modern wardrobe — tailored fits, honest fabrics and pieces designed to be worn for years, not seasons.</p>
+        <div class="footer-social">
+          <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+          <a href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+          <a href="https://x.com" target="_blank" rel="noopener" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+          <a href="https://pinterest.com" target="_blank" rel="noopener" aria-label="Pinterest"><i class="bi bi-pinterest"></i></a>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="footer-heading">Shop</h4>
+        <ul class="footer-links">
+          <li><a href="/shop">All products</a></li>
+          <% navCategories.slice(0, 5).forEach(function (c) { %>
+            <li><a href="/shop?category=<%= c.slug %>"><%= c.name %></a></li>
+          <% }) %>
+          <li><a href="/shop?tag=sale">Sale</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="footer-heading">Client care</h4>
+        <ul class="footer-links">
+          <li><a href="/pages/shipping">Shipping &amp; delivery</a></li>
+          <li><a href="/pages/returns">Returns &amp; exchanges</a></li>
+          <li><a href="/pages/size-guide">Size guide</a></li>
+          <li><a href="/pages/about">Our story</a></li>
+          <li><a href="/pages/contact">Contact us</a></li>
+          <li><a href="/profile">Track your order</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-contact-col">
+        <h4 class="footer-heading">Get in touch</h4>
+        <ul class="footer-contact">
+          <li><i class="bi bi-geo-alt"></i><span>RIFAYI Studio, 14 Linking Road, Bandra West, Mumbai 400050</span></li>
+          <li><i class="bi bi-envelope"></i><a href="mailto:care@rifayi.com">care@rifayi.com</a></li>
+          <li><i class="bi bi-telephone"></i><a href="tel:+919876543210">+91 98765 43210</a></li>
+          <li><i class="bi bi-clock"></i><span>Mon – Sat, 10am – 7pm IST</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© <%= currentYear %> RIFAYI. All rights reserved. Crafted with care in India.</span>
+      <div class="footer-pay" aria-label="Accepted payment methods">
+        <span>UPI</span><span>Visa</span><span>Mastercard</span><span>RuPay</span><span>Net Banking</span><span>COD</span>
+      </div>
+      <span><a href="/pages/privacy" style="color:inherit">Privacy</a> · <a href="/pages/terms" style="color:inherit">Terms</a></span>
+    </div>
+  </div>
+</footer>

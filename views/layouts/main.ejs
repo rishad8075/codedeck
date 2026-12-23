@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="<%= theme %>">
+<head>
+  <%- include('../partials/head') %>
+</head>
+<body class="<%= typeof pageClass !== 'undefined' && pageClass ? pageClass : '' %>">
+  <%- include('../partials/preloader') %>
+
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+  <a href="#main" class="visually-hidden-focusable position-absolute top-0 start-0 p-2 bg-dark text-white" style="z-index:2000">Skip to content</a>
+
+  <%- include('../partials/navbar') %>
+
+  <main id="main">
+    <%- body %>
+  </main>
+
+  <%- include('../partials/footer') %>
+  <%- include('../partials/cart-drawer') %>
+  <%- include('../partials/search-overlay') %>
+  <%- include('../partials/toasts') %>
+
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+  <%- include('../partials/scripts') %>
+</body>
+</html>

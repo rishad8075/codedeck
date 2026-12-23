@@ -1,0 +1,23 @@
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+  <% success.forEach(function (msg) { %>
+    <div class="toast-lux toast-lux--success" data-toast role="status">
+      <i class="bi bi-check-circle"></i>
+      <span><%= msg %></span>
+      <button class="toast-lux__close" type="button" data-toast-close aria-label="Dismiss"><i class="bi bi-x-lg"></i></button>
+    </div>
+  <% }) %>
+  <% error.forEach(function (msg) { %>
+    <div class="toast-lux toast-lux--error" data-toast role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      <span><%= msg %></span>
+      <button class="toast-lux__close" type="button" data-toast-close aria-label="Dismiss"><i class="bi bi-x-lg"></i></button>
+    </div>
+  <% }) %>
+  <% info.forEach(function (msg) { %>
+    <div class="toast-lux toast-lux--info" data-toast role="status">
+      <i class="bi bi-info-circle"></i>
+      <span><%= msg %></span>
+      <button class="toast-lux__close" type="button" data-toast-close aria-label="Dismiss"><i class="bi bi-x-lg"></i></button>
+    </div>
+  <% }) %>
+</div>

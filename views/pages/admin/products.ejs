@@ -1,0 +1,175 @@
+<%
+  var buildUrl = function (overrides) {
+    var p = { q: filters.q, category: filters.category, status: filters.status, page: '' };
+    Object.keys(overrides || {}).forEach(function (k) { p[k] = overrides[k]; });
+    var params = new URLSearchParams();
+    Object.keys(p).forEach(function (k) {
+      if (p[k] === undefined || p[k] === null || p[k] === '' || (k === 'page' && String(p[k]) === '1')) return;
+      params.set(k, p[k]);
+    });
+    var s = params.toString();
+    return '/admin/products' + (s ? '?' + s : '');
+  };
+  var hasFilters = Boolean(filters.q || filters.category || filters.status);
+  var startRow = total === 0 ? 0 : (page - 1) * 10 + 1;
+  var endRow = Math.min(total, page * 10);
+  var stockOf = function (p) { return (p.sizes || []).reduce(function (s, x) { return s + (Number(x.stock) || 0); }, 0); };
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Product <em>catalogue</em></h1>
+    <p>Manage every piece in the RIFAYI wardrobe — pricing, stock, imagery and visibility.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <a href="/admin/products/new" class="abtn abtn--gold"><i class="bi bi-plus-lg"></i> New product</a>
+  </div>
+</div>
+
+<form class="admin-filters" action="/admin/products" method="GET" role="search">
+  <div class="admin-filters__search">
+    <i class="bi bi-search"></i>
+    <input type="search" class="form-control" name="q" value="<%= filters.q %>" placeholder="Search by name or tag…" aria-label="Search products" autocomplete="off">
+  </div>
+
+  <select class="form-select" name="category" aria-label="Filter by category">
+    <option value="">All categories</option>
+    <% categories.forEach(function (c) { %>
+      <option value="<%= c._id %>" <%= String(filters.category) === String(c._id) ? 'selected' : '' %>><%= c.name %></option>
+    <% }) %>
+  </select>
+
+  <select class="form-select" name="status" aria-label="Filter by status">
+    <option value="">Any status</option>
+    <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option>
+    <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+    <option value="low" <%= filters.status === 'low' ? 'selected' : '' %>>Low stock (≤ 3)</option>
+  </select>
+
+  <button type="submit" class="abtn abtn--primary abtn--sm"><i class="bi bi-funnel"></i> Filter</button>
+  <% if (hasFilters) { %>
+    <a href="/admin/products" class="abtn abtn--ghost abtn--sm"><i class="bi bi-x-lg"></i> Reset</a>
+  <% } %>
+
+  <span class="admin-filters__meta"><%= total %> product<%= total === 1 ? '' : 's' %><%= hasFilters ? ' match' : ' in catalogue' %></span>
+</form>
+
+<% if (hasFilters) { %>
+  <div class="filter-chips">
+    <% if (filters.q) { %><span class="filter-chip is-active"><i class="bi bi-search"></i> “<%= filters.q %>” <a href="<%= buildUrl({ q: '', page: '' }) %>" aria-label="Remove search filter" style="color:inherit;display:inline-flex"><i class="bi bi-x-lg"></i></a></span><% } %>
+    <% if (filters.category) { var catName = (categories.find(function (c) { return String(c._id) === String(filters.category); }) || {}).name || 'Category'; %><span class="filter-chip is-active"><i class="bi bi-collection"></i> <%= catName %> <a href="<%= buildUrl({ category: '', page: '' }) %>" aria-label="Remove category filter" style="color:inherit;display:inline-flex"><i class="bi bi-x-lg"></i></a></span><% } %>
+    <% if (filters.status) { %><span class="filter-chip is-active"><i class="bi bi-toggle-on"></i> <%= filters.status === 'low' ? 'Low stock' : (filters.status === 'active' ? 'Active' : 'Inactive') %> <a href="<%= buildUrl({ status: '', page: '' }) %>" aria-label="Remove status filter" style="color:inherit;display:inline-flex"><i class="bi bi-x-lg"></i></a></span><% } %>
+    <a href="/admin/products" class="filter-chip"><i class="bi bi-arrow-counterclockwise"></i> Clear all</a>
+  </div>
+<% } %>
+
+<section class="panel">
+  <% if (products.length) { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th class="num">Price</th>
+            <th>Stock</th>
+            <th>Flags</th>
+            <th>Status</th>
+            <th class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% products.forEach(function (p) {
+               var stock = stockOf(p);
+               var img = p.primaryImage || (p.images && p.images[0]) || '/img/placeholder.svg';
+               var disc = typeof p.discountPercent !== 'undefined' ? p.discountPercent : (p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
+               var cat = p.category && p.category.name ? p.category.name : '—';
+          %>
+            <tr>
+              <td>
+                <div class="cell-flex">
+                  <img class="cell-thumb" src="<%= img %>" alt="<%= p.name %>" loading="lazy">
+                  <div style="min-width:0">
+                    <a class="cell-main" href="/shop/<%= p.slug %>" target="_blank" rel="noopener" title="View on storefront"><%= p.name %></a>
+                    <span class="cell-sub"><span class="mono">/shop/<%= p.slug %></span></span>
+                  </div>
+                </div>
+              </td>
+              <td><span class="tag tag--outline"><%= cat %></span></td>
+              <td class="num">
+                <strong style="color:var(--text)"><%= formatINR(p.price) %></strong>
+                <% if (p.oldPrice > p.price) { %><span class="cell-sub"><s><%= formatINR(p.oldPrice) %></s></span><% } %>
+              </td>
+              <td>
+                <% if (stock <= 0) { %>
+                  <span class="stock-pill stock-pill--out"><i class="bi bi-x-circle"></i> Sold out</span>
+                <% } else if (stock <= 5) { %>
+                  <span class="stock-pill stock-pill--low"><i class="bi bi-exclamation-triangle"></i> <%= stock %> left</span>
+                <% } else { %>
+                  <span class="stock-pill stock-pill--ok"><i class="bi bi-check-circle"></i> <%= stock %> in stock</span>
+                <% } %>
+                <span class="cell-sub" style="margin-top:.25rem"><%= (p.sizes || []).length %> size<%= (p.sizes || []).length === 1 ? '' : 's' %></span>
+              </td>
+              <td>
+                <div style="display:flex;flex-wrap:wrap;gap:.3rem;max-width:130px">
+                  <% if (p.isFeatured) { %><span class="tag tag--gold"><i class="bi bi-star-fill"></i> Edit</span><% } %>
+                  <% if (p.isNewArrival) { %><span class="tag tag--blue">New</span><% } %>
+                  <% if (disc > 0) { %><span class="tag tag--red">−<%= disc %>%</span><% } %>
+                  <% if (!p.isFeatured && !p.isNewArrival && !(disc > 0)) { %><span class="text-muted-2" style="font-size:.74rem">—</span><% } %>
+                </div>
+              </td>
+              <td>
+                <span class="order-status-badge status-<%= p.isActive ? 'active' : 'inactive' %>"><%= p.isActive ? 'Active' : 'Hidden' %></span>
+              </td>
+              <td>
+                <div class="cell-actions">
+                  <a class="abtn abtn--ghost abtn--icon" href="/shop/<%= p.slug %>" target="_blank" rel="noopener" title="View on storefront" aria-label="View <%= p.name %> on storefront"><i class="bi bi-box-arrow-up-right"></i></a>
+                  <a class="abtn abtn--soft abtn--icon" href="/admin/products/<%= p._id %>/edit" title="Edit product" aria-label="Edit <%= p.name %>"><i class="bi bi-pencil"></i></a>
+                  <form action="/admin/products/<%= p._id %>/delete" method="POST" data-confirm="Delete &ldquo;<%= p.name %>&rdquo;? This permanently removes the product and cannot be undone.">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="abtn abtn--danger abtn--icon" title="Delete product" aria-label="Delete <%= p.name %>"><i class="bi bi-trash3"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-pagination">
+      <span class="admin-pagination__info">Showing <strong><%= startRow %>–<%= endRow %></strong> of <strong><%= total %></strong> products · Page <%= page %> of <%= pages %></span>
+      <% if (pages > 1) { %>
+        <nav class="admin-pagination__pages" aria-label="Product pages">
+          <% if (page > 1) { %>
+            <a href="<%= buildUrl({ page: page - 1 }) %>" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a>
+          <% } else { %>
+            <span class="is-disabled" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+          <% } %>
+          <% for (var n = 1; n <= pages; n++) { %>
+            <% if (n === 1 || n === pages || Math.abs(n - page) <= 1) { %>
+              <a href="<%= buildUrl({ page: n }) %>" class="<%= n === page ? 'is-active' : '' %>" <%= n === page ? 'aria-current="page"' : '' %>><%= n %></a>
+            <% } else if (n === page - 2 || n === page + 2) { %>
+              <span class="dots">…</span>
+            <% } %>
+          <% } %>
+          <% if (page < pages) { %>
+            <a href="<%= buildUrl({ page: page + 1 }) %>" aria-label="Next page"><i class="bi bi-chevron-right"></i></a>
+          <% } else { %>
+            <span class="is-disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+          <% } %>
+        </nav>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="admin-empty">
+      <i class="bi bi-bag-x"></i>
+      <h3>No products found</h3>
+      <p><%= hasFilters ? 'Nothing matches those filters. Try widening your search or clearing the filters.' : 'The catalogue is empty — create your first piece to get started.' %></p>
+      <% if (hasFilters) { %>
+        <a href="/admin/products" class="abtn abtn--ghost abtn--sm"><i class="bi bi-arrow-counterclockwise"></i> Clear filters</a>
+      <% } else { %>
+        <a href="/admin/products/new" class="abtn abtn--gold abtn--sm"><i class="bi bi-plus-lg"></i> Create first product</a>
+      <% } %>
+    </div>
+  <% } %>
+</section>

@@ -1,0 +1,60 @@
+<section class="auth-wrap">
+  <div class="auth-visual">
+    <img src="/img/products/trench-coat-street.jpg" alt="Model wearing a RIFAYI trench coat on the street" loading="eager">
+    <div class="auth-visual__content">
+      <p class="eyebrow">Join RIFAYI</p>
+      <h2>A wardrobe built to last, one considered piece at a <em>time.</em></h2>
+      <p>Create an account for faster checkout, order tracking, saved addresses and a wishlist that follows you.</p>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <p class="eyebrow mb-3">Create account</p>
+      <h1>Become a member</h1>
+      <p class="auth-card__intro">It takes less than a minute — and makes every future order easier.</p>
+
+      <form action="/register" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="mb-3">
+          <label class="form-label" for="name">Full name</label>
+          <div class="input-icon">
+            <i class="bi bi-person"></i>
+            <input type="text" class="form-control" id="name" name="name" value="<%= old.name || '' %>" placeholder="Aarav Mehta" required minlength="2" maxlength="60" autocomplete="name" autofocus>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input type="email" class="form-control" id="email" name="email" value="<%= old.email || '' %>" placeholder="you@example.com" required autocomplete="email">
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-icon">
+              <i class="bi bi-lock"></i>
+              <input type="password" class="form-control" id="password" name="password" placeholder="Min. 6 characters" required minlength="6" maxlength="72" autocomplete="new-password">
+              <button type="button" class="toggle-pass" data-toggle-pass="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="confirmPassword">Confirm password</label>
+            <div class="input-icon">
+              <i class="bi bi-shield-lock"></i>
+              <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="Repeat password" required minlength="6" maxlength="72" autocomplete="new-password">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-lux btn-lux--block">Create account <i class="bi bi-arrow-right"></i></button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+  </div>
+</section>

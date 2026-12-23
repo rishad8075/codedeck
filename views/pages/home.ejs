@@ -1,0 +1,372 @@
+<%
+  var heroPick = (featured && featured.length) ? featured[0] : null;
+  var catList = (categories || []).slice(0, 6);
+  var marqueeItems = [
+    'Complimentary shipping over ' + formatINR(freeShippingThreshold),
+    'Tailored fits · honest fabrics',
+    '7-day easy returns',
+    'Ships across India',
+    'Crafted in limited runs',
+    'Secure payments via Razorpay'
+  ];
+  var fallbackReviews = [
+    { name: 'Aarav Mehta', rating: 5, title: 'My new everyday blazer', comment: 'The fit is spot on and the fabric feels far more expensive than the price. I have worn it three times in the first week.', product: { name: 'Unstructured Linen Blazer', slug: 'unstructured-linen-blazer' } },
+    { name: 'Rohan Kapoor', rating: 5, title: 'Quality you can feel', comment: 'Ordered the overcoat on a whim and it is now the best piece in my wardrobe. Shipping was quick and the packaging felt premium.', product: { name: 'Wool Overcoat', slug: 'wool-overcoat' } },
+    { name: 'Kabir Singh', rating: 4, title: 'Great shirts, true to size', comment: 'Bought two oxford shirts for work. The collar sits beautifully and they wash well. Will definitely be back for more.', product: { name: 'Oxford Button-Down Shirt', slug: 'oxford-button-down-shirt' } },
+    { name: 'Devansh Rao', rating: 5, title: 'Effortless weekend style', comment: 'The camp collar shirt is exactly what I wanted for summer — lightweight, relaxed and the colour is gorgeous.', product: { name: 'Linen Camp Collar Shirt', slug: 'linen-camp-collar-shirt' } },
+    { name: 'Ishaan Verma', rating: 5, title: 'Worth every rupee', comment: 'You can tell someone thought about the details — the buttons, the stitching, the little touches. Feels like a proper label.', product: { name: 'Merino Roll-Neck', slug: 'merino-roll-neck' } }
+  ];
+  var testimonials = (reviews && reviews.length) ? reviews : fallbackReviews;
+%>
+<!-- ============================== HERO ============================== -->
+<section class="hero" id="hero">
+  <div class="hero__bg-text" aria-hidden="true">RIFAYI</div>
+  <div class="hero__glow" aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow" data-hero-fade>Autumn / Winter 2026 — The New Edit</p>
+
+        <h1 class="hero__title">
+          <span class="line"><span>Modern tailoring,</span></span>
+          <span class="line"><span>made for the</span></span>
+          <span class="line"><span><em>every day.</em></span></span>
+        </h1>
+
+        <p class="hero__lead" data-hero-fade>
+          Considered menswear cut from honest fabrics — tailored fits, quiet details and pieces
+          designed to be worn for years, not seasons.
+        </p>
+
+        <div class="hero__cta" data-hero-fade>
+          <a href="/shop" class="btn-lux btn-lux--lg">Shop the collection <i class="bi bi-arrow-right"></i></a>
+          <a href="/shop?tag=new" class="btn-lux btn-lux--lg btn-lux--ghost">Explore new arrivals</a>
+        </div>
+
+        <div class="hero__stats" data-hero-fade>
+          <div>
+            <strong>30+</strong>
+            <span>Considered styles</span>
+          </div>
+          <div>
+            <strong>4.8 / 5</strong>
+            <span>From 500+ reviews</span>
+          </div>
+          <div>
+            <strong>7-day</strong>
+            <span>Easy returns</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <figure class="hero__img hero__img--main" data-parallax="0.12">
+          <img src="/img/products/overcoat-blue.jpg" alt="Model wearing a tailored navy overcoat from the RIFAYI winter edit" width="800" height="1000" fetchpriority="high">
+        </figure>
+
+        <figure class="hero__img hero__img--float" data-parallax="-0.07">
+          <img src="/img/products/rollneck-beanie.jpg" alt="Ribbed roll-neck knit and wool beanie from RIFAYI" width="600" height="600" loading="lazy">
+        </figure>
+
+        <div class="hero__badge" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <path id="heroCircle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"></path>
+            </defs>
+            <text textLength="270" lengthAdjust="spacing"><textPath href="#heroCircle" startOffset="0">RIFAYI · MODERN MENSWEAR · EST. 2026 · </textPath></text>
+          </svg>
+          <i class="bi bi-stars"></i>
+        </div>
+
+        <% if (heroPick) { %>
+          <a class="hero__card" href="/shop/<%= heroPick.slug %>" data-hero-fade>
+            <img src="<%= heroPick.primaryImage %>" alt="<%= heroPick.name %>" loading="lazy" width="54" height="64">
+            <div>
+              <strong><%= heroPick.name %></strong>
+              <span><b><%= formatINR(heroPick.price) %></b><% if (heroPick.oldPrice > heroPick.price) { %> <s><%= formatINR(heroPick.oldPrice) %></s><% } %></span>
+            </div>
+            <span class="hero__card-link"><i class="bi bi-arrow-up-right"></i></span>
+          </a>
+        <% } %>
+      </div>
+    </div>
+
+    <a href="#categories" class="hero__scroll">
+      <span class="mouse"></span> Scroll to explore
+    </a>
+  </div>
+</section>
+
+<!-- ============================== MARQUEE ============================== -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    <% for (var g = 0; g < 2; g++) { %>
+      <div class="marquee__group">
+        <% marqueeItems.forEach(function (item) { %>
+          <span class="marquee__item"><%= item %> <i>✦</i></span>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- ============================== CATEGORIES ============================== -->
+<section class="section" id="categories">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">The Wardrobe</p>
+        <h2>Shop by <em>category</em></h2>
+      </div>
+      <a href="/shop" class="link-lux">View all products <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="cat-grid">
+      <% catList.forEach(function (cat, i) { %>
+        <a class="cat-card" href="/shop?category=<%= cat.slug %>" data-aos="fade-up" data-aos-delay="<%= i * 70 %>">
+          <img src="<%= cat.image || '/img/products/formal-shirt.jpg' %>" alt="<%= cat.name %> collection" loading="lazy" width="700" height="800">
+          <span class="cat-card__eyebrow"><%= cat.tagline || 'Explore' %></span>
+          <div class="cat-card__content">
+            <div>
+              <span class="cat-card__name"><%= cat.name %></span>
+              <span class="cat-card__count"><%= cat.productCount %> <%= cat.productCount === 1 ? 'piece' : 'pieces' %></span>
+            </div>
+            <span class="cat-card__arrow"><i class="bi bi-arrow-up-right"></i></span>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FEATURED / THE EDIT ============================== -->
+<% if (featured && featured.length) { %>
+<section class="section section--alt" id="the-edit">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">Curated by RIFAYI</p>
+        <h2>The <em>Edit</em></h2>
+        <p class="sub">The pieces our stylists reach for first — refined, versatile and quietly confident.</p>
+      </div>
+      <a href="/shop?sort=popular" class="link-lux">Shop the edit <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="product-grid">
+      <% featured.slice(0, 8).forEach(function (p, i) { %>
+        <div data-aos="fade-up" data-aos-delay="<%= (i % 4) * 70 %>">
+          <%- include('../partials/product-card', { product: p }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ============================== NEW ARRIVALS ============================== -->
+<% if (newArrivals && newArrivals.length) { %>
+<section class="section" id="new-arrivals">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">Fresh off the rail</p>
+        <h2>Just <em>landed</em></h2>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <a href="/shop?tag=new" class="link-lux d-none d-sm-inline-flex">All new arrivals <i class="bi bi-arrow-right"></i></a>
+        <div class="swiper-nav">
+          <button type="button" class="swiper-btn" data-swiper-prev="newArrivals" aria-label="Previous new arrivals"><i class="bi bi-arrow-left"></i></button>
+          <button type="button" class="swiper-btn" data-swiper-next="newArrivals" aria-label="Next new arrivals"><i class="bi bi-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="swiper-lux" data-aos="fade-up">
+      <div class="swiper" id="newArrivalsSwiper">
+        <div class="swiper-wrapper">
+          <% newArrivals.forEach(function (p) { %>
+            <div class="swiper-slide">
+              <%- include('../partials/product-card', { product: p }) %>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+      <div class="swiper-pagination-lux" data-swiper-pagination="newArrivals"></div>
+    </div>
+
+    <div class="home-cta-row d-sm-none">
+      <a href="/shop?tag=new" class="link-lux">All new arrivals <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ============================== LOOKBOOK ============================== -->
+<section class="lookbook" id="lookbook">
+  <div class="lookbook__big-text" aria-hidden="true">Tailored</div>
+  <div class="container">
+    <div class="lookbook__grid">
+      <div class="lookbook__media" data-aos="fade-right">
+        <span class="lookbook__stamp">AW ’26 Lookbook</span>
+        <figure class="lookbook__main">
+          <img src="/img/products/trench-coat-street.jpg" alt="Model in a tailored trench coat on a city street" loading="lazy" data-parallax="0.1" width="800" height="1000">
+        </figure>
+        <figure class="lookbook__small">
+          <img src="/img/products/suit-city.jpg" alt="RIFAYI two-piece suit shot in the city" loading="lazy" width="500" height="375">
+        </figure>
+      </div>
+
+      <div class="lookbook__copy" data-aos="fade-left" data-aos-delay="120">
+        <p class="eyebrow">The Lookbook</p>
+        <h2>The art of <em>quiet</em> confidence.</h2>
+        <p>
+          This season is a study in restraint: rich textures, architectural layers and a palette borrowed
+          from the city at dusk. Fewer, better pieces — each one built to pull its weight in your wardrobe.
+        </p>
+
+        <ul class="lookbook__list">
+          <li>
+            <span class="num">01</span>
+            <div><strong>Layer with intent</strong> Structured coats and soft knits that work as hard as you do, from morning commute to late dinners.</div>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <div><strong>Tone on tone</strong> Camel, charcoal and cream — a considered palette that makes getting dressed effortless.</div>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <div><strong>Details that matter</strong> Natural horn buttons, French seams and finishes you feel every time you put them on.</div>
+          </li>
+        </ul>
+
+        <div class="d-flex flex-wrap gap-3">
+          <a href="/shop" class="btn-lux btn-lux--light">Shop the lookbook <i class="bi bi-arrow-right"></i></a>
+          <a href="/shop?category=outerwear" class="btn-lux btn-lux--outline-light">Explore outerwear</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== VALUES ============================== -->
+<section class="values" aria-label="Why shop with RIFAYI">
+  <div class="container">
+    <div class="values__grid">
+      <div class="value-item" data-aos="fade-up">
+        <i class="bi bi-truck"></i>
+        <div>
+          <h4>Complimentary shipping</h4>
+          <p>Free delivery on every order above <%= formatINR(freeShippingThreshold) %>, across India.</p>
+        </div>
+      </div>
+      <div class="value-item" data-aos="fade-up" data-aos-delay="80">
+        <i class="bi bi-arrow-repeat"></i>
+        <div>
+          <h4>7-day easy returns</h4>
+          <p>Not the right fit? Exchanges and returns are simple and free of fuss.</p>
+        </div>
+      </div>
+      <div class="value-item" data-aos="fade-up" data-aos-delay="160">
+        <i class="bi bi-shield-check"></i>
+        <div>
+          <h4>Secure payments</h4>
+          <p>UPI, cards, net banking and Cash on Delivery — all protected end to end.</p>
+        </div>
+      </div>
+      <div class="value-item" data-aos="fade-up" data-aos-delay="240">
+        <i class="bi bi-gem"></i>
+        <div>
+          <h4>Made with integrity</h4>
+          <p>Small-batch production, responsibly sourced fabrics and fair wages.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== BEST SELLERS ============================== -->
+<% if (bestSellers && bestSellers.length) { %>
+<section class="section" id="best-sellers">
+  <div class="container">
+    <div class="section-head" data-aos="fade-up">
+      <div>
+        <p class="eyebrow">Loved by many</p>
+        <h2>Most <em>wanted</em></h2>
+        <p class="sub">The pieces our community keeps coming back to — tried, tested and restocked.</p>
+      </div>
+      <a href="/shop?sort=popular" class="link-lux">Shop best sellers <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="product-grid">
+      <% bestSellers.slice(0, 4).forEach(function (p, i) { %>
+        <div data-aos="fade-up" data-aos-delay="<%= i * 80 %>">
+          <%- include('../partials/product-card', { product: p }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- ============================== TESTIMONIALS ============================== -->
+<section class="section section--alt" id="testimonials">
+  <div class="container">
+    <div class="section-head section-head--center" data-aos="fade-up">
+      <div>
+        <p class="eyebrow eyebrow--center">Client voices</p>
+        <h2>Worn, loved &amp; <em>repeated</em></h2>
+        <p class="sub mx-auto text-center">Real words from the people who wear RIFAYI every day.</p>
+      </div>
+    </div>
+
+    <div class="swiper-lux" data-aos="fade-up">
+      <div class="swiper" id="testimonialsSwiper">
+        <div class="swiper-wrapper">
+          <% testimonials.slice(0, 6).forEach(function (r) { %>
+            <div class="swiper-slide">
+              <article class="testimonial-card">
+                <div class="testimonial-card__stars" aria-label="<%= r.rating %> out of 5 stars">
+                  <% for (var s = 1; s <= 5; s++) { %><i class="bi <%= s <= r.rating ? 'bi-star-fill' : 'bi-star' %>"></i><% } %>
+                </div>
+                <h3 class="testimonial-card__title"><%= r.title || 'A new wardrobe staple' %></h3>
+                <p class="testimonial-card__text">“<%= r.comment %>”</p>
+                <div class="testimonial-card__author">
+                  <span class="avatar"><%= String(r.name || 'R').charAt(0).toUpperCase() %></span>
+                  <div>
+                    <strong><%= r.name %></strong>
+                    <span>Verified buyer<% if (r.product && r.product.name) { %> · <a href="/shop/<%= r.product.slug %>"><%= r.product.name %></a><% } %></span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+      <div class="swiper-pagination-lux" data-swiper-pagination="testimonials"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== NEWSLETTER ============================== -->
+<section class="newsletter-wrap" id="newsletter">
+  <div class="container">
+    <div class="newsletter" data-aos="zoom-in-up">
+      <div class="newsletter__inner">
+        <p class="eyebrow">The RIFAYI List</p>
+        <h2>Get <em>10% off</em> your first order.</h2>
+        <p>Join for early access to new drops, members-only offers and style notes from our studio. No noise — just the good stuff.</p>
+
+        <form class="newsletter__form" action="/newsletter" method="POST" data-newsletter-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="source" value="homepage">
+          <label for="newsletterEmail" class="visually-hidden">Email address</label>
+          <input type="email" id="newsletterEmail" name="email" placeholder="you@example.com" required autocomplete="email">
+          <button type="submit" class="btn-lux btn-lux--accent">Join the list <i class="bi bi-arrow-right"></i></button>
+        </form>
+
+        <p class="newsletter__note"><i class="bi bi-shield-lock"></i> No spam, ever. Unsubscribe anytime with one click.</p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,113 @@
+<%
+  var items = (cart && cart.items) ? cart.items : [];
+  var offers = [
+    { code: 'WELCOME10', text: '10% off up to ₹500 · min ₹1,499' },
+    { code: 'RIFAYI500', text: 'Flat ₹500 off · min ₹3,999' },
+    { code: 'FESTIVE20', text: '20% off up to ₹1,500 · min ₹4,999' }
+  ];
+%>
+<section class="page-head">
+  <div class="container position-relative">
+    <div class="page-head__bg" aria-hidden="true">Bag</div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb-lux">
+        <li><a href="/">Home</a></li>
+        <li class="current">Shopping bag</li>
+      </ol>
+    </nav>
+    <h1>Your <em>bag</em></h1>
+    <p>Review your pieces, apply an offer and check out securely.</p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="cart-layout">
+    <div class="cart-panel">
+      <h2 class="cart-panel__title">Shopping bag <small id="cartPageCount"><%= cart ? cart.count : 0 %> <%= (cart ? cart.count : 0) === 1 ? 'item' : 'items' %></small></h2>
+
+      <div id="cartPageItems">
+        <% if (items.length) { %>
+          <% items.forEach(function (item) { %>
+            <div class="cart-item cart-page-item">
+              <a class="cart-item__img" href="/shop/<%= item.slug %>"><img src="<%= item.image %>" alt="<%= item.name %>"></a>
+              <div class="cart-item__info">
+                <a class="cart-item__name" href="/shop/<%= item.slug %>"><%= item.name %></a>
+                <div class="cart-item__meta">
+                  <span>Size <%= item.size %></span><% if (item.color) { %><span><%= item.color %></span><% } %>
+                </div>
+                <div class="cart-item__meta" style="margin-bottom:.6rem"><%= formatINR(item.price) %> each</div>
+                <div class="qty-stepper" data-qty-stepper>
+                  <button type="button" data-cart-dec data-product-id="<%= item.productId %>" data-size="<%= item.size %>" data-color="<%= item.color %>" aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+                  <span class="qty-val"><%= item.qty %></span>
+                  <button type="button" data-cart-inc data-product-id="<%= item.productId %>" data-size="<%= item.size %>" data-color="<%= item.color %>" aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+                </div>
+              </div>
+              <div class="cart-item__right">
+                <span class="cart-item__price"><%= formatINR(item.price * item.qty) %></span>
+                <button type="button" class="cart-item__remove" data-cart-remove data-product-id="<%= item.productId %>" data-size="<%= item.size %>" data-color="<%= item.color %>">Remove</button>
+              </div>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <div class="cart-empty">
+            <i class="bi bi-bag"></i>
+            <h4>Your bag is empty</h4>
+            <p>Looks like you haven’t added anything yet — let’s fix that.</p>
+            <a href="/shop" class="btn-lux">Start shopping <i class="bi bi-arrow-right"></i></a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <aside class="cart-summary">
+      <div class="cart-panel" id="cartSummaryBox">
+        <% if (items.length) { %>
+          <div class="summary-row"><span>Subtotal (<%= cart.count %> <%= cart.count === 1 ? 'item' : 'items' %>)</span><strong><%= formatINR(cart.itemsPrice) %></strong></div>
+
+          <% if (cart.coupon) { %>
+            <div class="coupon-applied">
+              <span><i class="bi bi-ticket-perforated"></i> <code><%= cart.coupon.code %></code> applied</span>
+              <button type="button" data-coupon-remove aria-label="Remove coupon"><i class="bi bi-x-lg"></i></button>
+            </div>
+          <% } else { %>
+            <form class="coupon-form" id="couponForm" action="/cart/coupon" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="text" class="form-control" name="code" id="couponInput" placeholder="Coupon code" aria-label="Coupon code" autocomplete="off" maxlength="24">
+              <button type="submit" class="btn-lux">Apply</button>
+            </form>
+          <% } %>
+
+          <% if (cart.discount > 0) { %>
+            <div class="summary-row summary-row--discount"><span>Discount</span><strong>− <%= formatINR(cart.discount) %></strong></div>
+          <% } %>
+
+          <div class="summary-row"><span>Shipping</span><strong><%= cart.shipping === 0 ? 'Free' : formatINR(cart.shipping) %></strong></div>
+          <% if (cart.remainingForFree > 0) { %>
+            <p class="summary-note">Add <strong><%= formatINR(cart.remainingForFree) %></strong> more to unlock complimentary shipping.</p>
+          <% } else { %>
+            <p class="summary-note">You’ve unlocked complimentary shipping.</p>
+          <% } %>
+
+          <div class="summary-total"><span>Total</span><strong><%= formatINR(cart.total) %></strong></div>
+
+          <a href="/checkout" class="btn-lux btn-lux--block">Proceed to checkout <i class="bi bi-arrow-right"></i></a>
+          <p class="secure-note"><i class="bi bi-shield-lock"></i> Secure checkout · UPI, cards, netbanking &amp; COD</p>
+        <% } else { %>
+          <div class="summary-total" style="border-top:0;margin-top:0;padding-top:0"><span>Total</span><strong><%= formatINR(0) %></strong></div>
+          <a href="/shop" class="btn-lux btn-lux--block">Explore the collection <i class="bi bi-arrow-right"></i></a>
+        <% } %>
+
+        <div class="coupon-hints">
+          <p class="coupon-hints__title">Available offers</p>
+          <% offers.forEach(function (o) { %>
+            <button type="button" class="coupon-hint" data-coupon-fill="<%= o.code %>">
+              <code><%= o.code %></code><span><%= o.text %></span>
+            </button>
+          <% }) %>
+        </div>
+      </div>
+
+      <a href="/shop" class="cart-continue"><i class="bi bi-arrow-left"></i> Continue shopping</a>
+    </aside>
+  </div>
+</div>

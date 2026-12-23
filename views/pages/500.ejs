@@ -1,0 +1,12 @@
+<section class="error-page">
+  <div>
+    <div class="error-code">500</div>
+    <p class="eyebrow eyebrow--center" style="justify-content:center">A loose thread</p>
+    <h1>Something came undone on our side.</h1>
+    <p><%= typeof message !== 'undefined' && message ? message : 'We hit an unexpected snag while stitching this page together. Please try again in a moment.' %></p>
+    <div class="error-actions">
+      <a href="/" class="btn-lux"><i class="bi bi-house-door"></i> Back to home</a>
+      <a href="/shop" class="btn-lux btn-lux--ghost">Explore the collection <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+</section>

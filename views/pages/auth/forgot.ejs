@@ -1,0 +1,38 @@
+<section class="auth-wrap">
+  <div class="auth-visual">
+    <img src="/img/products/rack-neutral.jpg" alt="A rail of neutral-toned RIFAYI garments" loading="eager">
+    <div class="auth-visual__content">
+      <p class="eyebrow">Account help</p>
+      <h2>Forgot your password? It happens to the <em>best</em> of us.</h2>
+      <p>Enter the email linked to your RIFAYI account and we’ll send you a secure link to choose a new password.</p>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <p class="eyebrow mb-3">Reset password</p>
+      <h1>Forgot password?</h1>
+      <p class="auth-card__intro">No worries — enter your email address and we’ll help you get back in.</p>
+
+      <form action="/forgot-password" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div class="mb-4">
+          <label class="form-label" for="email">Email address</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input type="email" class="form-control" id="email" name="email" value="<%= old.email || '' %>" placeholder="you@example.com" required autocomplete="email" autofocus>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-lux btn-lux--block">Send reset link <i class="bi bi-envelope-arrow-up"></i></button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Development note:</strong> emails aren’t sent locally. After submitting, your one-time reset link appears on the sign-in page (it expires in 1 hour).
+      </div>
+
+      <p class="auth-switch">Remembered it? <a href="/login">Back to sign in</a></p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,124 @@
+<%
+  var fmtDate = function (d) { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var fmtTime = function (d) { return new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+  var activeCount = subscribers.filter(function (s) { return s.isActive; }).length;
+  var sources = {};
+  subscribers.forEach(function (s) { var k = s.source || 'homepage'; sources[k] = (sources[k] || 0) + 1; });
+  var sourceLabel = { homepage: 'Home page', footer: 'Footer', checkout: 'Checkout', popup: 'Popup', admin: 'Admin' };
+  var allEmails = subscribers.filter(function (s) { return s.isActive; }).map(function (s) { return s.email; });
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Newsletter <em>audience</em></h1>
+    <p>Everyone who has joined the RIFAYI list — early access to new arrivals, private sales and styling notes.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <span class="tag tag--green"><i class="bi bi-envelope-check"></i> <%= activeCount %> subscribed</span>
+    <% if (allEmails.length) { %>
+      <button type="button" class="abtn abtn--ghost abtn--sm" data-copy="<%= allEmails.join(', ') %>" id="copyAllEmails"><i class="bi bi-clipboard-check"></i> Copy all emails</button>
+    <% } %>
+  </div>
+</div>
+
+<!-- ============ SUMMARY ============ -->
+<div class="stat-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon"><i class="bi bi-envelope-paper"></i></span>
+      <span class="stat-card__tag">All time</span>
+    </div>
+    <p class="stat-card__label">Total sign-ups</p>
+    <p class="stat-card__value"><%= subscribers.length %></p>
+    <p class="stat-card__meta"><i class="bi bi-people"></i> On the RIFAYI list</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-check2-circle"></i></span>
+      <span class="stat-card__tag">Active</span>
+    </div>
+    <p class="stat-card__label">Subscribed</p>
+    <p class="stat-card__value"><%= activeCount %></p>
+    <p class="stat-card__meta"><i class="bi bi-bell"></i> Receiving the edit</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-diagram-3"></i></span>
+      <span class="stat-card__tag">Where from</span>
+    </div>
+    <p class="stat-card__label">Top source</p>
+    <% var topSource = Object.keys(sources).sort(function (a, b) { return sources[b] - sources[a]; })[0]; %>
+    <p class="stat-card__value" style="font-size:1.5rem"><%= topSource ? (sourceLabel[topSource] || topSource) : '—' %></p>
+    <p class="stat-card__meta"><i class="bi bi-signpost"></i> <%= topSource ? sources[topSource] + ' sign-up' + (sources[topSource] === 1 ? '' : 's') : 'No sign-ups yet' %></p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel__head">
+    <div>
+      <h2>Subscribers</h2>
+      <p><%= subscribers.length %> email<%= subscribers.length === 1 ? '' : 's' %> · newest first</p>
+    </div>
+  </div>
+
+  <% if (subscribers.length) { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Email address</th>
+            <th>Source</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th class="num">Copy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% subscribers.forEach(function (s, i) { %>
+            <tr>
+              <td><span class="mono text-muted-2"><%= i + 1 %></span></td>
+              <td>
+                <div class="cell-flex">
+                  <span class="avatar-sm" style="width:32px;height:32px;font-size:.8rem"><%= (s.email || '?').charAt(0).toUpperCase() %></span>
+                  <span class="cell-main" style="font-weight:500"><%= s.email %></span>
+                </div>
+              </td>
+              <td><span class="tag"><i class="bi bi-signpost-2"></i> <%= sourceLabel[s.source] || s.source || 'Home page' %></span></td>
+              <td>
+                <span style="white-space:nowrap;font-size:.8rem"><%= fmtDate(s.createdAt) %></span>
+                <span class="cell-sub"><%= fmtTime(s.createdAt) %></span>
+              </td>
+              <td>
+                <% if (s.isActive) { %><span class="order-status-badge status-active">Subscribed</span>
+                <% } else { %><span class="order-status-badge status-inactive">Unsubscribed</span><% } %>
+              </td>
+              <td>
+                <div class="cell-actions">
+                  <button type="button" class="copy-btn" data-copy="<%= s.email %>" title="Copy <%= s.email %>" aria-label="Copy <%= s.email %>"><i class="bi bi-clipboard"></i></button>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="admin-pagination">
+      <span class="admin-pagination__info">Showing all <strong><%= subscribers.length %></strong> subscriber<%= subscribers.length === 1 ? '' : 's' %></span>
+      <% if (allEmails.length) { %>
+        <button type="button" class="abtn abtn--soft abtn--sm" data-copy="<%= allEmails.join(', ') %>"><i class="bi bi-clipboard"></i> Copy active emails (<%= allEmails.length %>)</button>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="admin-empty">
+      <i class="bi bi-envelope-paper"></i>
+      <h3>No subscribers yet</h3>
+      <p>When shoppers sign up for the newsletter from the home page or footer, their emails will be collected here.</p>
+      <a href="/#newsletter" target="_blank" rel="noopener" class="abtn abtn--ghost abtn--sm">View sign-up form <i class="bi bi-box-arrow-up-right"></i></a>
+    </div>
+  <% } %>
+</section>
+
+<div class="note-box" style="margin-top:1.15rem">
+  <i class="bi bi-envelope-at"></i>
+  <span><strong>Using the list:</strong> copy the comma-separated active emails into your email tool’s BCC field, or export them into your newsletter platform. Only active subscribers are included.</span>
+</div>

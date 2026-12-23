@@ -1,0 +1,139 @@
+<%
+  var o = order;
+  var addr = o.shippingAddress || {};
+  var firstName = String(addr.fullName || 'there').split(' ')[0];
+  var payLabels = { razorpay: 'Online payment (Razorpay)', cod: 'Cash on Delivery' };
+  var payStatusLabels = { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', cod: 'Pay on delivery' };
+  var steps = o.statusHistory || [];
+  var fmtDate = function (d, withTime) {
+    if (!d) return '';
+    return new Date(d).toLocaleString('en-IN', withTime
+      ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }
+      : { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+%>
+<div class="order-wrap">
+  <% if (isSuccess) { %>
+    <div class="order-hero">
+      <div class="order-hero__check"><i class="bi bi-check-lg"></i></div>
+      <h1>Thank you, <em><%= firstName %></em>.</h1>
+      <p>Your order is confirmed and is being prepared with care. A confirmation has been sent to <strong><%= addr.email || o.guestEmail || 'your email' %></strong>.</p>
+      <div class="order-hero__no"><i class="bi bi-receipt"></i> Order <%= o.orderNumber %></div>
+    </div>
+  <% } else { %>
+    <div class="order-hero">
+      <p class="eyebrow eyebrow--center mb-3" style="justify-content:center">Order details</p>
+      <h1>Order <em><%= o.orderNumber %></em></h1>
+      <p>Placed on <%= fmtDate(o.createdAt) %></p>
+    </div>
+  <% } %>
+
+  <div class="order-grid">
+    <!-- LEFT: items + journey -->
+    <div>
+      <div class="order-card">
+        <h3>
+          <span>Items in this order</span>
+          <span class="order-status-badge status-<%= o.status %>"><%= o.status %></span>
+        </h3>
+
+        <% o.items.forEach(function (item) { %>
+          <div class="order-line">
+            <img class="order-line__img" src="<%= item.image %>" alt="<%= item.name %>" width="64" height="80">
+            <div class="order-line__info">
+              <a class="order-line__name" href="/shop/<%= item.slug %>"><%= item.name %></a>
+              <span class="order-line__meta">Size <%= item.size %><% if (item.color) { %> · <%= item.color %><% } %> · <%= formatINR(item.price) %> each</span>
+            </div>
+            <span class="order-line__qty">Qty <%= item.qty %></span>
+            <span class="order-line__price"><%= formatINR(item.price * item.qty) %></span>
+          </div>
+        <% }) %>
+
+        <div style="margin-top:1rem">
+          <div class="summary-row"><span>Subtotal</span><strong><%= formatINR(o.itemsPrice) %></strong></div>
+          <% if (o.discount > 0) { %>
+            <div class="summary-row summary-row--discount"><span>Discount<% if (o.couponCode) { %> (<%= o.couponCode %>)<% } %></span><strong>− <%= formatINR(o.discount) %></strong></div>
+          <% } %>
+          <div class="summary-row"><span>Shipping</span><strong><%= o.shipping === 0 ? 'Free' : formatINR(o.shipping) %></strong></div>
+          <div class="summary-total"><span>Total paid</span><strong><%= formatINR(o.total) %></strong></div>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <h3>Order journey</h3>
+        <ul class="timeline">
+          <% steps.forEach(function (s) { %>
+            <li class="<%= s.status === 'cancelled' ? 'is-bad' : (s.status === 'returned' || s.status === 'refunded' ? 'is-bad' : 'is-done') %>">
+              <strong><%= s.status %></strong>
+              <span><%= fmtDate(s.at, true) %></span>
+              <% if (s.note) { %><p><%= s.note %></p><% } %>
+            </li>
+          <% }) %>
+          <% if (o.status !== 'delivered' && o.status !== 'cancelled') { %>
+            <li>
+              <strong>Next step</strong>
+              <span>
+                <% if (o.status === 'pending') { %>We’ll confirm your order as soon as it’s verified.
+                <% } else if (o.status === 'confirmed') { %>Your pieces are being packed at our studio.
+                <% } else if (o.status === 'processing') { %>Quality check in progress — dispatch soon.
+                <% } else if (o.status === 'shipped') { %>On the way to you. We’ll share tracking updates by email.
+                <% } else { %>We’ll keep you posted at every step. <% } %>
+              </span>
+            </li>
+          <% } %>
+        </ul>
+        <% if (o.deliveredAt) { %>
+          <p class="order-help"><i class="bi bi-box-seam"></i> Delivered on <%= fmtDate(o.deliveredAt) %></p>
+        <% } %>
+        <% if (o.cancelledAt) { %>
+          <p class="order-help"><i class="bi bi-x-circle"></i> Cancelled on <%= fmtDate(o.cancelledAt) %></p>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- RIGHT: address, payment, help -->
+    <aside>
+      <div class="order-card">
+        <h3>Delivery address</h3>
+        <div class="info-list">
+          <strong><%= addr.fullName %></strong>
+          <span><%= addr.line1 %><% if (addr.line2) { %>, <%= addr.line2 %><% } %></span>
+          <span><%= addr.city %>, <%= addr.state %> — <%= addr.pincode %></span>
+          <span><%= addr.country || 'India' %></span>
+          <span><i class="bi bi-telephone"></i> <%= addr.phone %></span>
+          <% if (addr.email) { %><span><i class="bi bi-envelope"></i> <%= addr.email %></span><% } %>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <h3>Payment</h3>
+        <div class="info-list">
+          <span>Method: <strong><%= payLabels[o.paymentMethod] || o.paymentMethod %></strong></span>
+          <span>Status: <span class="order-status-badge status-<%= o.payment.status %>"><%= payStatusLabels[o.payment.status] || o.payment.status %></span></span>
+          <% if (o.payment.razorpayPaymentId) { %>
+            <span>Reference: <strong><%= o.payment.razorpayPaymentId %></strong></span>
+          <% } %>
+          <% if (o.payment.paidAt) { %>
+            <span>Paid on: <strong><%= fmtDate(o.payment.paidAt, true) %></strong></span>
+          <% } %>
+          <% if (o.couponCode) { %>
+            <span>Coupon applied: <strong><%= o.couponCode %></strong></span>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <div class="order-help" style="margin-top:0;justify-content:center;text-align:center">
+          <i class="bi bi-headset"></i> Need help with this order?
+          <a href="mailto:care@rifayi.com?subject=Help%20with%20order%20<%= o.orderNumber %>">Contact support</a>
+        </div>
+        <div class="d-grid gap-2 mt-3">
+          <a href="/shop" class="btn-lux btn-lux--block">Continue shopping <i class="bi bi-arrow-right"></i></a>
+          <% if (currentUser) { %>
+            <a href="/profile#orders" class="btn-lux btn-lux--ghost btn-lux--block">All my orders</a>
+          <% } %>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

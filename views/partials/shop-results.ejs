@@ -1,0 +1,67 @@
+<div class="shop-results" id="shopResultsInner">
+  <div class="shop-toolbar">
+    <p class="shop-toolbar__count">
+      Showing <strong><%= total === 0 ? 0 : (pageNum - 1) * limit + 1 %>–<%= Math.min(total, pageNum * limit) %></strong>
+      of <strong><%= total %></strong> <%= total === 1 ? 'piece' : 'pieces' %>
+    </p>
+    <div class="shop-toolbar__actions">
+      <button type="button" class="filter-open-btn" data-filter-open><i class="bi bi-sliders"></i> Filters</button>
+      <div class="shop-toolbar__sort">
+        <label for="sortSelect">Sort by</label>
+        <select id="sortSelect" class="form-select" data-sort-select>
+          <% sortOptions.forEach(function (o) { %>
+            <option value="<%= o.value %>" <%= filters.sort === o.value ? 'selected' : '' %>><%= o.label %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <% if (activeFilters.length) { %>
+    <div class="active-chips">
+      <% activeFilters.forEach(function (f) { %>
+        <a class="active-chip" href="<%= f.removeUrl %>" data-shop-link><%= f.label %> <i class="bi bi-x-lg"></i></a>
+      <% }) %>
+      <a class="active-chip" href="/shop" data-shop-link style="background:var(--text);color:var(--bg);border-color:var(--text)">Clear all <i class="bi bi-x-lg"></i></a>
+    </div>
+  <% } %>
+
+  <% if (products.length) { %>
+    <div class="product-grid shop-grid">
+      <% products.forEach(function (p) { %>
+        <%- include('product-card', { product: p }) %>
+      <% }) %>
+    </div>
+
+    <% if (pages > 1) { %>
+      <nav class="pagination-lux" aria-label="Pagination">
+        <% if (pageNum > 1) { %>
+          <a href="<%= urlFor({ page: pageNum - 1 }) %>" data-shop-link aria-label="Previous page"><i class="bi bi-arrow-left"></i></a>
+        <% } else { %>
+          <span class="is-disabled" aria-hidden="true"><i class="bi bi-arrow-left"></i></span>
+        <% } %>
+
+        <% for (var p = 1; p <= pages; p++) { %>
+          <% if (p === 1 || p === pages || Math.abs(p - pageNum) <= 1) { %>
+            <a href="<%= urlFor({ page: p }) %>" data-shop-link class="<%= p === pageNum ? 'is-active' : '' %>" <%= p === pageNum ? 'aria-current="page"' : '' %>><%= p %></a>
+          <% } else if (p === pageNum - 2 || p === pageNum + 2) { %>
+            <span class="dots">…</span>
+          <% } %>
+        <% } %>
+
+        <% if (pageNum < pages) { %>
+          <a href="<%= urlFor({ page: pageNum + 1 }) %>" data-shop-link aria-label="Next page"><i class="bi bi-arrow-right"></i></a>
+        <% } else { %>
+          <span class="is-disabled" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } else { %>
+    <div class="empty-state">
+      <i class="bi bi-search-heart"></i>
+      <h3>Nothing matches — yet</h3>
+      <p>We couldn’t find pieces for this combination of filters. Try removing a filter or two, or explore the full collection.</p>
+      <a href="/shop" class="btn-lux" data-shop-link>View all products <i class="bi bi-arrow-right"></i></a>
+    </div>
+  <% } %>
+</div>

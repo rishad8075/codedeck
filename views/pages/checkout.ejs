@@ -1,0 +1,229 @@
+<%
+  var da = defaultAddress || null;
+  var val = function (key, fallback) {
+    return (old && old[key] !== undefined && old[key] !== '') ? old[key] : (fallback || '');
+  };
+  var user = currentUser || null;
+  var fd = {
+    fullName: val('fullName', da ? da.fullName : (user ? user.name : '')),
+    phone: val('phone', da ? da.phone : (user ? user.phone : '')),
+    email: val('email', user ? user.email : ''),
+    line1: val('line1', da ? da.line1 : ''),
+    line2: val('line2', da ? da.line2 : ''),
+    city: val('city', da ? da.city : ''),
+    state: val('state', da ? da.state : ''),
+    pincode: val('pincode', da ? da.pincode : '')
+  };
+  var payMethod = (old && old.paymentMethod) ? old.paymentMethod : 'razorpay';
+  var cItems = (cart && cart.items) ? cart.items : [];
+%>
+<section class="page-head">
+  <div class="container position-relative">
+    <div class="page-head__bg" aria-hidden="true">Checkout</div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb-lux">
+        <li><a href="/">Home</a></li>
+        <li><a href="/cart">Bag</a></li>
+        <li class="current">Checkout</li>
+      </ol>
+    </nav>
+    <h1>Secure <em>checkout</em></h1>
+    <p>You’re moments away from your next favourite piece. Enter your details below.</p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="checkout-layout">
+    <!-- ============ FORM ============ -->
+    <form id="checkoutForm" novalidate autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="checkout-card">
+        <div class="checkout-card__head">
+          <span class="checkout-step">1</span>
+          <div>
+            <h2>Contact &amp; shipping</h2>
+            <p>Where should we deliver your order?</p>
+          </div>
+        </div>
+
+        <% if (user && addresses && addresses.length) { %>
+          <div class="mb-3">
+            <p class="form-label mb-2">Use a saved address</p>
+            <div class="d-flex flex-wrap gap-2">
+              <% addresses.forEach(function (a) { %>
+                <button type="button" class="addr-chip" data-address="<%= JSON.stringify({ fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 || '', city: a.city, state: a.state, pincode: a.pincode }) %>">
+                  <i class="bi bi-geo-alt"></i> <%= a.label || 'Saved' %><% if (a.isDefault) { %> · Default<% } %>
+                </button>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="fullName">Full name</label>
+            <input type="text" class="form-control" id="fullName" name="fullName" value="<%= fd.fullName %>" placeholder="Aarav Mehta" required minlength="2" maxlength="80" autocomplete="name">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="phone">Mobile number</label>
+            <input type="tel" class="form-control" id="phone" name="phone" value="<%= fd.phone %>" placeholder="98765 43210" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" autocomplete="tel">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="email">Email address</label>
+            <input type="email" class="form-control" id="email" name="email" value="<%= fd.email %>" placeholder="you@example.com" required autocomplete="email">
+            <p class="form-text mt-1 mb-0">We’ll send your order confirmation and updates here.</p>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="line1">Flat / house no., building, street</label>
+            <input type="text" class="form-control" id="line1" name="line1" value="<%= fd.line1 %>" placeholder="14 Linking Road, Bandra West" required minlength="5" maxlength="160" autocomplete="address-line1">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="line2">Area, landmark <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+            <input type="text" class="form-control" id="line2" name="line2" value="<%= fd.line2 %>" placeholder="Near the old post office" maxlength="160" autocomplete="address-line2">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="city">City</label>
+            <input type="text" class="form-control" id="city" name="city" value="<%= fd.city %>" placeholder="Mumbai" required minlength="2" maxlength="60" autocomplete="address-level2">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="state">State</label>
+            <input type="text" class="form-control" id="state" name="state" value="<%= fd.state %>" placeholder="Maharashtra" required minlength="2" maxlength="60" autocomplete="address-level1" list="indianStates">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="pincode">PIN code</label>
+            <input type="text" class="form-control" id="pincode" name="pincode" value="<%= fd.pincode %>" placeholder="400050" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="postal-code">
+          </div>
+        </div>
+
+        <datalist id="indianStates">
+          <option value="Andhra Pradesh"></option><option value="Assam"></option><option value="Bihar"></option><option value="Chhattisgarh"></option>
+          <option value="Delhi"></option><option value="Goa"></option><option value="Gujarat"></option><option value="Haryana"></option>
+          <option value="Himachal Pradesh"></option><option value="Jharkhand"></option><option value="Karnataka"></option><option value="Kerala"></option>
+          <option value="Madhya Pradesh"></option><option value="Maharashtra"></option><option value="Odisha"></option><option value="Punjab"></option>
+          <option value="Rajasthan"></option><option value="Tamil Nadu"></option><option value="Telangana"></option><option value="Uttar Pradesh"></option>
+          <option value="Uttarakhand"></option><option value="West Bengal"></option>
+        </datalist>
+
+        <% if (user) { %>
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" id="saveAddress" name="saveAddress" checked>
+            <label class="form-check-label" for="saveAddress">Save this address to my account for next time</label>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="checkout-card">
+        <div class="checkout-card__head">
+          <span class="checkout-step">2</span>
+          <div>
+            <h2>Payment method</h2>
+            <p>All transactions are encrypted and 100% secure.</p>
+          </div>
+        </div>
+
+        <label class="pay-option">
+          <input type="radio" name="paymentMethod" value="razorpay" <%= payMethod !== 'cod' ? 'checked' : '' %>>
+          <span class="pay-option__box">
+            <span class="pay-option__radio"></span>
+            <span>
+              <span class="pay-option__title">
+                <i class="bi bi-credit-card-2-front"></i> Pay online
+                <span class="pay-badge"><%= razorpayEnabled ? 'Recommended' : 'Demo mode' %></span>
+              </span>
+              <span class="pay-option__desc">UPI, credit &amp; debit cards, net banking and wallets via Razorpay.<% if (!razorpayEnabled) { %> No real payment is taken in demo mode. <% } else { %> You’ll be taken to Razorpay’s secure window to complete the payment. <% } %></span>
+            </span>
+          </span>
+        </label>
+
+        <label class="pay-option">
+          <input type="radio" name="paymentMethod" value="cod" <%= payMethod === 'cod' ? 'checked' : '' %>>
+          <span class="pay-option__box">
+            <span class="pay-option__radio"></span>
+            <span>
+              <span class="pay-option__title">
+                <i class="bi bi-cash-coin"></i> Cash on Delivery
+                <span class="pay-badge pay-badge--soft">Pay at your door</span>
+              </span>
+              <span class="pay-option__desc">Pay in cash when your order arrives. Available across India.</span>
+            </span>
+          </span>
+        </label>
+
+        <% if (!razorpayEnabled) { %>
+          <div class="alert-lux mt-3 mb-0">
+            <i class="bi bi-info-circle"></i>
+            <span><strong>Demo payment mode:</strong> Razorpay test keys aren’t configured yet, so “Pay online” simulates a successful payment. Add <code>RAZORPAY_KEY_ID</code> and <code>RAZORPAY_KEY_SECRET</code> to <code>.env</code> to enable the live Razorpay window (test mode).</span>
+          </div>
+        <% } %>
+      </div>
+
+      <button type="submit" class="btn-lux btn-lux--lg btn-lux--block" id="placeOrderBtn">
+        <i class="bi bi-shield-lock"></i> Place order · <%= formatINR(cart ? cart.total : 0) %>
+      </button>
+      <p class="summary-note text-center mt-3">By placing this order you agree to our <a href="/pages/terms" style="color:var(--accent-strong);text-decoration:underline">Terms</a> and <a href="/pages/returns" style="color:var(--accent-strong);text-decoration:underline">Return Policy</a>.</p>
+    </form>
+
+    <!-- ============ SUMMARY ============ -->
+    <aside class="checkout-summary">
+      <div class="cart-panel">
+        <h2 class="cart-panel__title">Order summary <small><%= cart ? cart.count : 0 %> <%= (cart ? cart.count : 0) === 1 ? 'item' : 'items' %></small></h2>
+
+        <div class="checkout-items">
+          <% cItems.forEach(function (item) { %>
+            <div class="checkout-item">
+              <img class="checkout-item__img" src="<%= item.image %>" alt="<%= item.name %>" width="54" height="68">
+              <div class="checkout-item__info">
+                <span class="checkout-item__name"><%= item.name %></span>
+                <span class="checkout-item__meta">Size <%= item.size %><% if (item.color) { %> · <%= item.color %><% } %> · Qty <%= item.qty %></span>
+              </div>
+              <span class="checkout-item__price"><%= formatINR(item.price * item.qty) %></span>
+            </div>
+          <% }) %>
+        </div>
+
+        <div class="summary-row"><span>Subtotal</span><strong><%= formatINR(cart ? cart.itemsPrice : 0) %></strong></div>
+        <% if (cart && cart.discount > 0) { %>
+          <div class="summary-row summary-row--discount"><span>Discount (<%= cart.coupon ? cart.coupon.code : 'coupon' %>)</span><strong>− <%= formatINR(cart.discount) %></strong></div>
+        <% } %>
+        <div class="summary-row"><span>Shipping</span><strong><%= cart && cart.shipping === 0 ? 'Free' : formatINR(cart ? cart.shipping : 0) %></strong></div>
+        <div class="summary-total"><span>Total payable</span><strong><%= formatINR(cart ? cart.total : 0) %></strong></div>
+
+        <a href="/cart" class="cart-continue"><i class="bi bi-pencil"></i> Edit bag</a>
+      </div>
+
+      <div class="cart-panel mt-3" style="padding:1.1rem 1.3rem">
+        <p class="d-flex align-items-center gap-2 mb-2" style="font-size:.8rem;color:var(--text-soft)"><i class="bi bi-shield-check text-accent"></i> 256-bit SSL encrypted checkout</p>
+        <p class="d-flex align-items-center gap-2 mb-2" style="font-size:.8rem;color:var(--text-soft)"><i class="bi bi-arrow-repeat text-accent"></i> 7-day easy returns &amp; exchanges</p>
+        <p class="d-flex align-items-center gap-2 mb-0" style="font-size:.8rem;color:var(--text-soft)"><i class="bi bi-headset text-accent"></i> Real humans on support — <a href="mailto:care@rifayi.com" style="color:var(--accent-strong)">care@rifayi.com</a></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ DEMO PAYMENT MODAL ============ -->
+<div class="modal fade" id="demoPayModal" tabindex="-1" aria-labelledby="demoPayTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lux">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="demo-pay">
+          <div class="demo-pay__brand" id="demoPayTitle"><i class="bi bi-lightning-charge-fill"></i> RIFAYI Demo Payments</div>
+          <div class="demo-pay__amount" id="demoPayAmount">₹0</div>
+          <p class="demo-pay__for">Payable for order <strong id="demoPayOrder">—</strong></p>
+          <div class="demo-pay__meta">
+            <div><span>Name</span><strong id="demoPayName">—</strong></div>
+            <div><span>Email</span><strong id="demoPayEmail">—</strong></div>
+            <div><span>Mobile</span><strong id="demoPayPhone">—</strong></div>
+          </div>
+          <p class="summary-note mb-3" style="text-align:left">This is a simulated payment — no real money is charged. Click below to confirm your order and mark it as paid.</p>
+          <div class="demo-pay__actions">
+            <button type="button" class="btn-lux btn-lux--block" id="demoPayConfirm"><i class="bi bi-check-circle"></i> Pay now — simulate success</button>
+            <button type="button" class="btn-lux btn-lux--ghost btn-lux--block" data-bs-dismiss="modal">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/checkout.js" defer></script>

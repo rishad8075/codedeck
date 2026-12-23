@@ -1,0 +1,256 @@
+<%
+  var p = product || {};
+  var imgs = Array.isArray(p.images) ? p.images : [];
+  var sizeList = (p.sizes && p.sizes.length) ? p.sizes : [{ size: '', stock: 0 }];
+  var colorList = (p.colors && p.colors.length) ? p.colors : [];
+  var tagsValue = Array.isArray(p.tags) ? p.tags.join(', ') : '';
+  var priceValue = (p.price !== undefined && p.price !== null) ? p.price : '';
+  var oldPriceValue = (p.oldPrice !== undefined && p.oldPrice !== null && Number(p.oldPrice) > 0) ? p.oldPrice : '';
+  var formAction = isEdit ? ('/admin/products/' + p._id) : '/admin/products';
+  var val = function (v) { return (v === undefined || v === null) ? '' : v; };
+%>
+<div class="admin-page-head">
+  <div>
+    <h1><%= isEdit ? 'Edit' : 'New' %> <em>product</em></h1>
+    <p><%= isEdit ? 'Refine the details, pricing, stock and imagery for this piece.' : 'Add a new piece to the RIFAYI wardrobe. Fields marked required must be filled in.' %></p>
+  </div>
+  <div class="admin-page-head__actions">
+    <% if (isEdit) { %>
+      <a href="/shop/<%= p.slug %>" target="_blank" rel="noopener" class="abtn abtn--ghost"><i class="bi bi-box-arrow-up-right"></i> View on store</a>
+    <% } %>
+    <a href="/admin/products" class="abtn abtn--ghost"><i class="bi bi-arrow-left"></i> Back to products</a>
+  </div>
+</div>
+
+<% if (formError) { %>
+  <div class="note-box note-box--danger mb-3">
+    <i class="bi bi-exclamation-octagon"></i>
+    <span><strong>Couldn’t save:</strong> <%= formError %></span>
+  </div>
+<% } %>
+
+<form action="<%= formAction %>?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" id="productForm" autocomplete="off">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="product-form-grid">
+    <!-- ============ MAIN COLUMN ============ -->
+    <div class="admin-stack">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Product details</h2>
+            <p>The story shoppers read on the product page</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <p class="form-section-title"><i class="bi bi-tag"></i> Identity</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="form-label" for="name">Product name <span style="color:var(--danger)">*</span></label>
+              <input type="text" class="form-control" id="name" name="name" value="<%= val(p.name) %>" placeholder="e.g. Oxford Button-Down Shirt" required minlength="2" maxlength="140">
+              <p class="field__hint">The URL slug is generated automatically from the name<%= isEdit ? ' if you change it' : '' %>.</p>
+            </div>
+            <div class="field">
+              <label class="form-label" for="category">Category <span style="color:var(--danger)">*</span></label>
+              <select class="form-select" id="category" name="category" required>
+                <option value="" disabled <%= !p.category ? 'selected' : '' %>>Choose a category…</option>
+                <% categories.forEach(function (c) { %>
+                  <option value="<%= c._id %>" <%= String(p.category || '') === String(c._id) ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+              <p class="field__hint">Controls where the piece appears when browsing collections.</p>
+            </div>
+          </div>
+
+          <p class="form-section-title" style="margin-top:1.2rem"><i class="bi bi-currency-rupee"></i> Pricing</p>
+
+          <div class="field-grid">
+            <div class="field">
+              <label class="form-label" for="price">Selling price <span style="color:var(--danger)">*</span></label>
+              <div class="input-money">
+                <span>₹</span>
+                <input type="number" class="form-control" id="price" name="price" value="<%= priceValue %>" placeholder="2499" required min="1" step="1" inputmode="numeric">
+              </div>
+            </div>
+            <div class="field">
+              <label class="form-label" for="oldPrice">Compare-at price <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(optional)</span></label>
+              <div class="input-money">
+                <span>₹</span>
+                <input type="number" class="form-control" id="oldPrice" name="oldPrice" value="<%= oldPriceValue %>" placeholder="3299" min="0" step="1" inputmode="numeric">
+              </div>
+              <p class="field__hint">Leave above the selling price to show a strike-through and discount badge.</p>
+            </div>
+          </div>
+
+          <p class="form-section-title" style="margin-top:1.2rem"><i class="bi bi-card-text"></i> Story</p>
+
+          <div class="field">
+            <label class="form-label" for="shortDescription">Short description</label>
+            <textarea class="form-control" id="shortDescription" name="shortDescription" rows="2" maxlength="220" placeholder="One crisp line that sums up the piece — shown under the price and in search."><%= val(p.shortDescription) %></textarea>
+            <p class="field__hint">Up to 220 characters.</p>
+          </div>
+
+          <div class="field" style="margin-top:1rem">
+            <label class="form-label" for="description">Full description <span style="color:var(--danger)">*</span></label>
+            <textarea class="form-control" id="description" name="description" rows="7" minlength="20" maxlength="4000" required placeholder="Tell the story of this piece — the fabric, the fit, how to style it and why it belongs in the wardrobe."><%= val(p.description) %></textarea>
+            <p class="field__hint">Minimum 20 characters. Line breaks are preserved on the product page.</p>
+          </div>
+
+          <p class="form-section-title" style="margin-top:1.2rem"><i class="bi bi-scissors"></i> Craft &amp; care</p>
+
+          <div class="field-grid field-grid--3">
+            <div class="field">
+              <label class="form-label" for="fabric">Fabric</label>
+              <input type="text" class="form-control" id="fabric" name="fabric" value="<%= val(p.fabric) %>" placeholder="100% Long-Staple Oxford Cotton" maxlength="120">
+            </div>
+            <div class="field">
+              <label class="form-label" for="fit">Fit</label>
+              <input type="text" class="form-control" id="fit" name="fit" value="<%= val(p.fit) %>" placeholder="Tailored fit" maxlength="120">
+            </div>
+            <div class="field">
+              <label class="form-label" for="care">Care</label>
+              <input type="text" class="form-control" id="care" name="care" value="<%= val(p.care) %>" placeholder="Machine wash cold, tumble dry low" maxlength="200">
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:1rem">
+            <label class="form-label" for="tags">Tags</label>
+            <input type="text" class="form-control" id="tags" name="tags" value="<%= tagsValue %>" placeholder="shirt, oxford, formal, office" maxlength="240">
+            <p class="field__hint">Comma-separated keywords. Used by the live search and filters (e.g. “linen”, “denim”, “gift”).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Sizes &amp; stock</h2>
+            <p>Every size needs at least one row — set stock to 0 to mark it sold out</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="repeat-head repeat-head--size" aria-hidden="true">
+            <span>Size label</span>
+            <span>Stock quantity</span>
+            <span></span>
+          </div>
+          <div class="repeat-list" id="sizeRows">
+            <% sizeList.forEach(function (s) { %>
+              <div class="repeat-row repeat-row--size">
+                <input type="text" class="form-control" name="sizeName" value="<%= val(s.size) %>" placeholder="S, M, L, 32 or One Size" aria-label="Size label" maxlength="16">
+                <input type="number" class="form-control" name="sizeStock" value="<%= s.stock === undefined || s.stock === null ? 0 : s.stock %>" min="0" step="1" placeholder="0" aria-label="Stock quantity" inputmode="numeric">
+                <button type="button" class="repeat-remove" data-remove-row aria-label="Remove this size" title="Remove size"><i class="bi bi-x-lg"></i></button>
+              </div>
+            <% }) %>
+          </div>
+          <button type="button" class="abtn abtn--soft abtn--sm" id="addSizeBtn"><i class="bi bi-plus-lg"></i> Add size</button>
+          <p class="field__hint" style="margin-top:.6rem">Use <strong>One Size</strong> for accessories. Products with zero total stock show as sold out on the storefront.</p>
+
+          <hr class="form-divider">
+
+          <p class="form-section-title"><i class="bi bi-palette"></i> Colour options</p>
+          <div class="repeat-head repeat-head--color" aria-hidden="true">
+            <span>Colour name</span>
+            <span>Swatch</span>
+            <span></span>
+          </div>
+          <div class="repeat-list" id="colorRows">
+            <% colorList.forEach(function (c) { %>
+              <div class="repeat-row repeat-row--color">
+                <input type="text" class="form-control" name="colorName" value="<%= val(c.name) %>" placeholder="e.g. Navy" aria-label="Colour name" maxlength="30">
+                <input type="color" name="colorHex" value="<%= /^#[0-9a-fA-F]{6}$/.test(c.hex || '') ? c.hex : '#1a1a1a' %>" aria-label="Colour swatch">
+                <button type="button" class="repeat-remove" data-remove-row aria-label="Remove this colour" title="Remove colour"><i class="bi bi-x-lg"></i></button>
+              </div>
+            <% }) %>
+          </div>
+          <button type="button" class="abtn abtn--soft abtn--sm" id="addColorBtn"><i class="bi bi-plus-lg"></i> Add colour</button>
+          <p class="field__hint" style="margin-top:.6rem">Optional. Rows with an empty name are ignored. Colours power the swatch selector on the product page and the colour filter in the shop.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ SIDE COLUMN ============ -->
+    <div class="product-form-grid__side">
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Publish</h2>
+            <p>Visibility &amp; merchandising</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="toggle-list">
+            <label class="toggle-row" for="isActive">
+              <input class="form-check-input" type="checkbox" id="isActive" name="isActive" <%= p.isActive || !isEdit ? 'checked' : '' %>>
+              <span>
+                <strong>Active — visible in the shop</strong>
+                <small>Untick to hide the product from the storefront and search.</small>
+              </span>
+            </label>
+            <label class="toggle-row" for="isFeatured">
+              <input class="form-check-input" type="checkbox" id="isFeatured" name="isFeatured" <%= p.isFeatured ? 'checked' : '' %>>
+              <span>
+                <strong>Featured in “The Edit”</strong>
+                <small>Highlights the piece on the home page and the curated edit.</small>
+              </span>
+            </label>
+            <label class="toggle-row" for="isNewArrival">
+              <input class="form-check-input" type="checkbox" id="isNewArrival" name="isNewArrival" <%= p.isNewArrival ? 'checked' : '' %>>
+              <span>
+                <strong>New arrival</strong>
+                <small>Adds a “New” badge and includes it in new arrival collections.</small>
+              </span>
+            </label>
+          </div>
+
+          <hr class="form-divider">
+
+          <button type="submit" class="abtn abtn--gold abtn--block" id="saveProductBtn">
+            <i class="bi <%= isEdit ? 'bi-check-lg' : 'bi-plus-lg' %>"></i> <%= isEdit ? 'Save changes' : 'Create product' %>
+          </button>
+          <a href="/admin/products" class="abtn abtn--ghost abtn--block" style="margin-top:.55rem">Cancel</a>
+          <p class="form-save-note"><i class="bi bi-info-circle"></i> <% if (isEdit) { %>Changes go live on the storefront immediately after saving. <% } else { %>The product goes live immediately unless you untick “Active”. <% } %></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <div>
+            <h2>Images</h2>
+            <p>First image is the main product photo</p>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="field">
+            <label class="form-label" for="imageUrls">Image URLs or paths</label>
+            <textarea class="form-control" id="imageUrls" name="imageUrls" rows="4" placeholder="/img/products/white-shirt-hanger.jpg&#10;https://example.com/photo.jpg" spellcheck="false"><%= imgs.join('\n') %></textarea>
+            <p class="field__hint">One per line. Existing images stay unless you remove them from this list. Paths beginning with <span class="mono">/</span> are served locally; full <span class="mono">https://</span> URLs also work.</p>
+          </div>
+
+          <div class="field" style="margin-top:1rem">
+            <label class="form-label" for="productImages">Upload new images</label>
+            <div class="upload-box" id="uploadBox">
+              <input type="file" id="productImages" name="images" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+              <p class="upload-box__hint">Drop or choose up to <strong>6 images</strong> — JPG, PNG, WebP or AVIF, max <strong>5 MB</strong> each. Uploads are added to the gallery.</p>
+            </div>
+          </div>
+
+          <% if (imgs.length) { %>
+            <div class="image-previews" id="imagePreviews" aria-label="Current images">
+              <% imgs.forEach(function (img, i) { %>
+                <div class="image-preview">
+                  <img src="<%= img %>" alt="Product image <%= i + 1 %>" loading="lazy">
+                  <% if (i === 0) { %><span class="image-preview__main">Main</span><% } %>
+                  <span class="image-preview__tag"><%= isEdit ? 'Current' : 'Image' %> <%= i + 1 %></span>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="image-previews" id="imagePreviews" aria-label="Selected images"></div>
+          <% } %>
+        </div>
+      </section>
+    </div>
+  </div>
+</form>

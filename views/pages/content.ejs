@@ -1,0 +1,169 @@
+<%
+  var toc = [];
+  if (page.intro) toc.push({ id: 'overview', label: 'Overview' });
+  if (page.cards && page.cards.length) toc.push({ id: 'contact-options', label: 'Ways to reach us' });
+  (page.sections || []).forEach(function (s) { toc.push({ id: s.id, label: s.heading }); });
+  if (page.faqs && page.faqs.length) toc.push({ id: 'faqs', label: 'Common questions' });
+  var hasIntroBlock = page.intro || (page.cards && page.cards.length);
+%>
+<!-- ============ PAGE HEAD ============ -->
+<section class="page-head">
+  <div class="container position-relative">
+    <div class="page-head__bg" aria-hidden="true"><%= page.bgWord %></div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb-lux">
+        <li><a href="/">Home</a></li>
+        <li class="current"><%= page.title %></li>
+      </ol>
+    </nav>
+    <h1><%- page.heading %></h1>
+    <p><%= page.subheading %></p>
+  </div>
+</section>
+
+<!-- ============ CONTENT ============ -->
+<div class="content-wrap">
+  <div class="container">
+    <div class="content-layout">
+      <!-- ---------- SIDEBAR ---------- -->
+      <aside class="content-aside" aria-label="Page navigation">
+        <nav class="content-toc" aria-label="On this page">
+          <p class="content-toc__label">On this page</p>
+          <ul>
+            <% toc.forEach(function (t) { %>
+              <li><a href="#<%= t.id %>"><%= t.label %></a></li>
+            <% }) %>
+          </ul>
+        </nav>
+
+        <div class="content-help">
+          <i class="bi bi-chat-heart"></i>
+          <strong>Still need a hand?</strong>
+          <p>Our care team replies within one business day, Monday to Saturday.</p>
+          <a href="/pages/contact">Contact us <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </aside>
+
+      <!-- ---------- ARTICLE ---------- -->
+      <div class="content-main">
+        <% if (page.intro || page.eyebrow) { %>
+          <div class="content-intro" id="overview" data-aos="fade-up">
+            <% if (page.eyebrow) { %><span class="content-kicker"><%= page.eyebrow %></span><% } %>
+            <% if (page.intro) { %><p><%= page.intro %></p><% } %>
+          </div>
+        <% } %>
+
+        <% if (page.cards && page.cards.length) { %>
+          <div class="content-cards" id="contact-options">
+            <% page.cards.forEach(function (card, i) { %>
+              <article class="content-card" data-aos="fade-up" data-aos-delay="<%= i * 70 %>">
+                <span class="content-card__icon"><i class="bi <%= card.icon %>"></i></span>
+                <h3><%= card.title %></h3>
+                <% card.lines.forEach(function (line) { %><p><%= line %></p><% }) %>
+                <% if (card.href) { %>
+                  <a href="<%= card.href %>" <%= card.href.indexOf('http') === 0 ? 'target="_blank" rel="noopener"' : '' %>><%= card.linkLabel || 'Get in touch' %> <i class="bi bi-arrow-right"></i></a>
+                <% } %>
+              </article>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <div class="content-sections">
+          <% (page.sections || []).forEach(function (s, idx) { %>
+            <article class="content-section" id="<%= s.id %>" data-aos="fade-up">
+              <div class="content-section__head">
+                <% if (s.icon) { %><span class="content-section__icon"><i class="bi <%= s.icon %>"></i></span><% } %>
+                <h2><%= s.heading %></h2>
+              </div>
+
+              <% (s.paragraphs || []).forEach(function (p) { %>
+                <p><%= p %></p>
+              <% }) %>
+
+              <% if (s.list && s.list.length) { %>
+                <ul class="content-list">
+                  <% s.list.forEach(function (li) { %><li><span><%= li %></span></li><% }) %>
+                </ul>
+              <% } %>
+
+              <% if (s.table) { %>
+                <div class="content-table-wrap">
+                  <table class="content-table">
+                    <thead>
+                      <tr>
+                        <% s.table.head.forEach(function (h) { %><th scope="col"><%= h %></th><% }) %>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% s.table.rows.forEach(function (row) { %>
+                        <tr>
+                          <% row.forEach(function (cell) { %><td><%= cell %></td><% }) %>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+
+              <% if (s.note) { %>
+                <div class="content-note">
+                  <i class="bi bi-lightbulb"></i>
+                  <span><%= s.note %></span>
+                </div>
+              <% } %>
+            </article>
+          <% }) %>
+        </div>
+
+        <% if (page.faqs && page.faqs.length) { %>
+          <section class="content-faq" id="faqs" data-aos="fade-up">
+            <div class="content-faq__head">
+              <h2>Common questions</h2>
+              <p>Quick answers to the things customers ask us most about <%= page.title.toLowerCase() %>.</p>
+            </div>
+            <div class="accordion" id="contentFaq">
+              <% page.faqs.forEach(function (f, i) { %>
+                <div class="accordion-item">
+                  <h3 class="accordion-header" id="faqHead<%= i %>">
+                    <button class="accordion-button<%= i === 0 ? '' : ' collapsed' %>" type="button" data-bs-toggle="collapse" data-bs-target="#faqBody<%= i %>" aria-expanded="<%= i === 0 ? 'true' : 'false' %>" aria-controls="faqBody<%= i %>">
+                      <%= f.q %>
+                    </button>
+                  </h3>
+                  <div id="faqBody<%= i %>" class="accordion-collapse collapse<%= i === 0 ? ' show' : '' %>" aria-labelledby="faqHead<%= i %>" data-bs-parent="#contentFaq">
+                    <div class="accordion-body"><%= f.a %></div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </section>
+        <% } %>
+
+        <% if (page.cta) { %>
+          <section class="content-cta" data-aos="fade-up">
+            <div>
+              <h2><%= page.cta.title %></h2>
+              <p><%= page.cta.text %></p>
+            </div>
+            <div class="content-cta__actions">
+              <a href="<%= page.cta.primary.href %>" class="btn-lux btn-lux--light"><%= page.cta.primary.label %> <i class="bi bi-arrow-right"></i></a>
+              <% if (page.cta.secondary) { %>
+                <a href="<%= page.cta.secondary.href %>" class="btn-lux btn-lux--outline-light"><%= page.cta.secondary.label %></a>
+              <% } %>
+            </div>
+          </section>
+        <% } else { %>
+          <div class="content-cta" data-aos="fade-up">
+            <div>
+              <h2>Questions about this page?</h2>
+              <p>Write to <strong style="color:var(--on-dark)">care@rifayi.com</strong> — we usually reply within one business day.</p>
+            </div>
+            <div class="content-cta__actions">
+              <a href="/pages/contact" class="btn-lux btn-lux--light">Contact us <i class="bi bi-arrow-right"></i></a>
+              <a href="/shop" class="btn-lux btn-lux--outline-light">Shop the collection</a>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>

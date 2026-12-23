@@ -1,0 +1,249 @@
+<section class="page-head">
+  <div class="container position-relative">
+    <div class="page-head__bg" aria-hidden="true">Account</div>
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb-lux">
+        <li><a href="/">Home</a></li>
+        <li class="current">My account</li>
+      </ol>
+    </nav>
+    <h1>Hello, <em><%= currentUser.name.split(' ')[0] %></em></h1>
+    <p>Manage your orders, addresses and account settings.</p>
+  </div>
+</section>
+
+<div class="container">
+  <div class="account-layout">
+    <!-- ============ SIDE NAV ============ -->
+    <aside class="account-nav">
+      <div class="account-user">
+        <span class="avatar"><%= currentUser.name.charAt(0).toUpperCase() %></span>
+        <div>
+          <strong><%= currentUser.name %></strong>
+          <span><%= currentUser.email %></span>
+        </div>
+      </div>
+      <ul class="account-nav__links">
+        <li><a href="#orders" class="is-current"><i class="bi bi-box-seam"></i> My orders</a></li>
+        <li><a href="#addresses"><i class="bi bi-geo-alt"></i> Addresses</a></li>
+        <li><a href="#profile"><i class="bi bi-person"></i> Profile details</a></li>
+        <li><a href="#security"><i class="bi bi-shield-lock"></i> Security</a></li>
+        <li><a href="/wishlist"><i class="bi bi-heart"></i> Wishlist</a></li>
+        <% if (currentUser.role === 'admin') { %>
+          <li><a href="/admin"><i class="bi bi-speedometer2"></i> Admin panel</a></li>
+        <% } %>
+      </ul>
+      <form action="/logout" method="POST" class="mt-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn-mini" style="width:100%;justify-content:center;padding:.55rem"><i class="bi bi-box-arrow-right"></i> Sign out</button>
+      </form>
+    </aside>
+
+    <!-- ============ CONTENT ============ -->
+    <div>
+      <!-- ORDERS -->
+      <section class="account-section" id="orders">
+        <div class="account-section__head">
+          <div>
+            <h2>My orders</h2>
+            <p>Track, view and manage your purchases.</p>
+          </div>
+          <span class="badge-tag badge-tag--soft"><%= orders.length %> <%= orders.length === 1 ? 'order' : 'orders' %></span>
+        </div>
+
+        <% if (orders.length) { %>
+          <% orders.forEach(function (o) { %>
+            <div class="order-row-card">
+              <div class="order-row-card__main">
+                <div class="order-row-card__thumbs">
+                  <% o.items.slice(0, 3).forEach(function (it) { %>
+                    <img src="<%= it.image %>" alt="<%= it.name %>" width="42" height="52">
+                  <% }) %>
+                </div>
+                <div class="order-row-card__info">
+                  <strong><%= o.orderNumber %></strong>
+                  <span>
+                    <%= new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+                    · <%= o.items.reduce(function (s, i) { return s + i.qty; }, 0) %> <%= o.items.reduce(function (s, i) { return s + i.qty; }, 0) === 1 ? 'item' : 'items' %>
+                    · <%= formatINR(o.total) %>
+                  </span>
+                </div>
+              </div>
+              <div class="order-row-card__side">
+                <span class="order-status-badge status-<%= o.status %>"><%= o.status %></span>
+                <a href="/orders/<%= o.orderNumber %>" class="btn-mini">View details <i class="bi bi-arrow-up-right"></i></a>
+              </div>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <div class="empty-state" style="padding:2.2rem 1rem">
+            <i class="bi bi-box-seam"></i>
+            <h3 style="font-size:1.5rem">No orders yet</h3>
+            <p>When you place an order, it will appear here with live status updates.</p>
+            <a href="/shop" class="btn-lux btn-lux--sm">Start shopping <i class="bi bi-arrow-right"></i></a>
+          </div>
+        <% } %>
+      </section>
+
+      <!-- ADDRESSES -->
+      <section class="account-section" id="addresses">
+        <div class="account-section__head">
+          <div>
+            <h2>Saved addresses</h2>
+            <p>Add up to 6 addresses for faster checkout.</p>
+          </div>
+          <span class="badge-tag badge-tag--soft"><%= currentUser.addresses.length %> / 6 saved</span>
+        </div>
+
+        <% if (currentUser.addresses.length) { %>
+          <div class="row g-3">
+            <% currentUser.addresses.forEach(function (a) { %>
+              <div class="col-md-6">
+                <div class="addr-card<%= a.isDefault ? ' is-default' : '' %>">
+                  <span class="addr-card__label"><i class="bi bi-geo-alt"></i> <%= a.label || 'Address' %><% if (a.isDefault) { %> · Default<% } %></span>
+                  <p><strong><%= a.fullName %></strong></p>
+                  <p><%= a.line1 %><% if (a.line2) { %>, <%= a.line2 %><% } %></p>
+                  <p><%= a.city %>, <%= a.state %> — <%= a.pincode %></p>
+                  <p><i class="bi bi-telephone"></i> <%= a.phone %></p>
+                  <div class="addr-card__actions">
+                    <% if (!a.isDefault) { %>
+                      <form action="/profile/addresses/<%= a._id %>/default" method="POST">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn-mini"><i class="bi bi-check2-circle"></i> Make default</button>
+                      </form>
+                    <% } %>
+                    <form action="/profile/addresses/<%= a._id %>/delete" method="POST" data-confirm="Remove this address from your account?">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button type="submit" class="btn-mini btn-mini--danger"><i class="bi bi-trash3"></i> Remove</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <p class="form-text mb-0">You haven’t saved any addresses yet. Add one below and it will be pre-filled at checkout.</p>
+        <% } %>
+
+        <% if (currentUser.addresses.length < 6) { %>
+          <details class="add-address-box" open="<%= currentUser.addresses.length === 0 ? 'open' : false %>">
+            <summary><i class="bi bi-plus-lg"></i> Add a new address</summary>
+            <form action="/profile/addresses" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label" for="addrLabel">Label</label>
+                  <input type="text" class="form-control" id="addrLabel" name="label" placeholder="Home / Office" maxlength="20" value="Home">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="addrName">Full name</label>
+                  <input type="text" class="form-control" id="addrName" name="fullName" placeholder="Aarav Mehta" required minlength="2" maxlength="80" value="<%= currentUser.name %>">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="addrPhone">Mobile number</label>
+                  <input type="tel" class="form-control" id="addrPhone" name="phone" placeholder="98765 43210" required pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" value="<%= currentUser.phone || '' %>">
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="addrLine1">Flat / house no., building, street</label>
+                  <input type="text" class="form-control" id="addrLine1" name="line1" placeholder="14 Linking Road, Bandra West" required minlength="5" maxlength="160">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="addrLine2">Area, landmark <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+                  <input type="text" class="form-control" id="addrLine2" name="line2" placeholder="Near the old post office" maxlength="160">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="addrCity">City</label>
+                  <input type="text" class="form-control" id="addrCity" name="city" placeholder="Mumbai" required minlength="2" maxlength="60">
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label" for="addrState">State</label>
+                  <input type="text" class="form-control" id="addrState" name="state" placeholder="Maharashtra" required minlength="2" maxlength="60">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label" for="addrPin">PIN code</label>
+                  <input type="text" class="form-control" id="addrPin" name="pincode" placeholder="400050" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                  <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="addrDefault" name="isDefault">
+                    <label class="form-check-label" for="addrDefault">Set as default address</label>
+                  </div>
+                </div>
+              </div>
+              <button type="submit" class="btn-lux btn-lux--sm mt-3"><i class="bi bi-plus-lg"></i> Save address</button>
+            </form>
+          </details>
+        <% } else { %>
+          <p class="summary-note mt-3">You’ve reached the limit of 6 saved addresses. Remove one to add another.</p>
+        <% } %>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="account-section" id="profile">
+        <div class="account-section__head">
+          <div>
+            <h2>Profile details</h2>
+            <p>Keep your contact information up to date.</p>
+          </div>
+        </div>
+        <form action="/profile" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="pfName">Full name</label>
+              <input type="text" class="form-control" id="pfName" name="name" value="<%= old.name || currentUser.name %>" required minlength="2" maxlength="80" autocomplete="name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="pfEmail">Email address</label>
+              <input type="email" class="form-control" id="pfEmail" value="<%= currentUser.email %>" disabled>
+              <p class="form-text mt-1 mb-0">Your email is used to sign in and can’t be changed here.</p>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="pfPhone">Mobile number <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+              <input type="tel" class="form-control" id="pfPhone" name="phone" value="<%= old.phone || currentUser.phone || '' %>" placeholder="98765 43210" pattern="[6-9][0-9]{9}" maxlength="10" inputmode="numeric" autocomplete="tel">
+            </div>
+          </div>
+          <button type="submit" class="btn-lux btn-lux--sm mt-3">Save changes</button>
+        </form>
+      </section>
+
+      <!-- SECURITY -->
+      <section class="account-section" id="security">
+        <div class="account-section__head">
+          <div>
+            <h2>Security</h2>
+            <p>Change your password. You’ll stay signed in on this device.</p>
+          </div>
+        </div>
+        <form action="/profile/password" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="curPass">Current password</label>
+              <div class="input-icon">
+                <i class="bi bi-lock"></i>
+                <input type="password" class="form-control" id="curPass" name="currentPassword" placeholder="Enter current password" required autocomplete="current-password">
+                <button type="button" class="toggle-pass" data-toggle-pass="#curPass" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="newPass">New password</label>
+              <div class="input-icon">
+                <i class="bi bi-shield-lock"></i>
+                <input type="password" class="form-control" id="newPass" name="newPassword" placeholder="Min. 6 characters" required minlength="6" maxlength="72" autocomplete="new-password">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="confPass">Confirm new password</label>
+              <div class="input-icon">
+                <i class="bi bi-shield-check"></i>
+                <input type="password" class="form-control" id="confPass" name="confirmPassword" placeholder="Repeat new password" required minlength="6" maxlength="72" autocomplete="new-password">
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn-lux btn-lux--sm mt-3">Update password</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>

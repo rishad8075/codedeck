@@ -1,0 +1,143 @@
+<%
+  var buildUrl = function (overrides) {
+    var p = { q: filters.q, status: filters.status, page: '' };
+    Object.keys(overrides || {}).forEach(function (k) { p[k] = overrides[k]; });
+    var params = new URLSearchParams();
+    Object.keys(p).forEach(function (k) {
+      if (p[k] === undefined || p[k] === null || p[k] === '' || (k === 'page' && String(p[k]) === '1')) return;
+      params.set(k, p[k]);
+    });
+    var s = params.toString();
+    return '/admin/orders' + (s ? '?' + s : '');
+  };
+  var startRow = total === 0 ? 0 : (page - 1) * 10 + 1;
+  var endRow = Math.min(total, page * 10);
+  var payLabel = { paid: 'Paid', pending: 'Unpaid', failed: 'Failed', refunded: 'Refunded', cod: 'COD' };
+  var methodLabel = { razorpay: 'Razorpay', cod: 'Cash on Delivery' };
+  var fmtDate = function (d) { return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var fmtTime = function (d) { return new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+%>
+<div class="admin-page-head">
+  <div>
+    <h1>Order <em>book</em></h1>
+    <p>Track every purchase from placement to delivery — confirm, pack, ship and update customers along the way.</p>
+  </div>
+  <div class="admin-page-head__actions">
+    <% if (filters.status || filters.q) { %>
+      <a href="/admin/orders" class="abtn abtn--ghost"><i class="bi bi-arrow-counterclockwise"></i> Clear filters</a>
+    <% } %>
+  </div>
+</div>
+
+<!-- ============ STATUS CHIPS ============ -->
+<div class="filter-chips">
+  <a class="filter-chip<%= !filters.status ? ' is-active' : '' %>" href="<%= buildUrl({ status: '', page: '' }) %>">
+    <i class="bi bi-collection"></i> All orders
+  </a>
+  <% ORDER_STATUSES.forEach(function (st) { %>
+    <a class="filter-chip<%= filters.status === st ? ' is-active' : '' %>" href="<%= buildUrl({ status: st, page: '' }) %>">
+      <i class="bi bi-circle-fill" style="font-size:.45rem;color:var(--accent-strong)"></i> <%= st %>
+    </a>
+  <% }) %>
+</div>
+
+<form class="admin-filters" action="/admin/orders" method="GET" role="search">
+  <% if (filters.status) { %><input type="hidden" name="status" value="<%= filters.status %>"><% } %>
+  <div class="admin-filters__search">
+    <i class="bi bi-search"></i>
+    <input type="search" class="form-control" name="q" value="<%= filters.q %>" placeholder="Search order number, customer name or email…" aria-label="Search orders" autocomplete="off">
+  </div>
+  <button type="submit" class="abtn abtn--primary abtn--sm"><i class="bi bi-search"></i> Search</button>
+  <% if (filters.q) { %>
+    <a href="<%= buildUrl({ q: '', page: '' }) %>" class="abtn abtn--ghost abtn--sm"><i class="bi bi-x-lg"></i> Clear search</a>
+  <% } %>
+  <span class="admin-filters__meta"><%= total %> order<%= total === 1 ? '' : 's' %> found</span>
+</form>
+
+<section class="panel">
+  <% if (orders.length) { %>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th class="num">Items</th>
+            <th class="num">Total</th>
+            <th>Payment</th>
+            <th>Status</th>
+            <th class="num">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach(function (o) {
+               var pcs = (o.items || []).reduce(function (s, it) { return s + (it.qty || 0); }, 0);
+               var customer = o.user ? o.user.name : ((o.shippingAddress && o.shippingAddress.fullName) || 'Guest');
+               var email = (o.user && o.user.email) || (o.shippingAddress && o.shippingAddress.email) || o.guestEmail || '';
+               var pStatus = (o.payment && o.payment.status) || (o.isPaid ? 'paid' : 'pending');
+               var pClass = pStatus === 'cod' ? 'status-cod' : ('status-' + pStatus);
+          %>
+            <tr>
+              <td>
+                <a class="cell-main mono" href="/admin/orders/<%= o._id %>"><%= o.orderNumber %></a>
+                <span class="cell-sub"><%= fmtDate(o.createdAt) %> · <%= fmtTime(o.createdAt) %></span>
+              </td>
+              <td>
+                <span class="cell-main" style="font-weight:500"><%= customer %></span>
+                <span class="cell-sub"><%= email %></span>
+                <span class="cell-sub" style="margin-top:.2rem">
+                  <% if (o.user) { %><span class="tag tag--outline" style="padding:.08rem .4rem;font-size:.62rem">Member</span><% } else { %><span class="tag tag--outline" style="padding:.08rem .4rem;font-size:.62rem">Guest</span><% } %>
+                </span>
+              </td>
+              <td class="num"><%= pcs %> p<%= pcs === 1 ? 'c' : 'cs' %></td>
+              <td class="num"><strong style="color:var(--text)"><%= formatINR(o.total) %></strong><span class="cell-sub"><%= methodLabel[o.paymentMethod] || o.paymentMethod %></span></td>
+              <td><span class="order-status-badge <%= pClass %>"><%= payLabel[pStatus] || pStatus %></span></td>
+              <td><span class="order-status-badge status-<%= o.status %>"><%= o.status %></span></td>
+              <td>
+                <div class="cell-actions">
+                  <a class="abtn abtn--ghost abtn--sm" href="/admin/orders/<%= o._id %>"><i class="bi bi-eye"></i> View</a>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-pagination">
+      <span class="admin-pagination__info">Showing <strong><%= startRow %>–<%= endRow %></strong> of <strong><%= total %></strong> orders · Page <%= page %> of <%= pages %></span>
+      <% if (pages > 1) { %>
+        <nav class="admin-pagination__pages" aria-label="Order pages">
+          <% if (page > 1) { %>
+            <a href="<%= buildUrl({ page: page - 1 }) %>" aria-label="Previous page"><i class="bi bi-chevron-left"></i></a>
+          <% } else { %>
+            <span class="is-disabled" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+          <% } %>
+          <% for (var n = 1; n <= pages; n++) { %>
+            <% if (n === 1 || n === pages || Math.abs(n - page) <= 1) { %>
+              <a href="<%= buildUrl({ page: n }) %>" class="<%= n === page ? 'is-active' : '' %>" <%= n === page ? 'aria-current="page"' : '' %>><%= n %></a>
+            <% } else if (n === page - 2 || n === page + 2) { %>
+              <span class="dots">…</span>
+            <% } %>
+          <% } %>
+          <% if (page < pages) { %>
+            <a href="<%= buildUrl({ page: page + 1 }) %>" aria-label="Next page"><i class="bi bi-chevron-right"></i></a>
+          <% } else { %>
+            <span class="is-disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+          <% } %>
+        </nav>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="admin-empty">
+      <i class="bi bi-receipt-cutoff"></i>
+      <h3>No orders found</h3>
+      <p><%= (filters.status || filters.q) ? 'No orders match these filters. Try another status or clear the search.' : 'Orders will appear here as soon as customers start checking out.' %></p>
+      <% if (filters.status || filters.q) { %>
+        <a href="/admin/orders" class="abtn abtn--ghost abtn--sm"><i class="bi bi-arrow-counterclockwise"></i> Show all orders</a>
+      <% } else { %>
+        <a href="/shop" target="_blank" rel="noopener" class="abtn abtn--ghost abtn--sm">Open storefront <i class="bi bi-box-arrow-up-right"></i></a>
+      <% } %>
+    </div>
+  <% } %>
+</section>
